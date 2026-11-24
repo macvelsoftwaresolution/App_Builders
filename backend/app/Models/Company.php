@@ -17,6 +17,8 @@ class Company extends Model
         'domain',
         'email',
         'phone',
+        'username',
+        'password',
         'location',
         'admin',
         'approval',

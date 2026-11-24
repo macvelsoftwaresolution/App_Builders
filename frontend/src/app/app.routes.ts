@@ -7,8 +7,9 @@ import { SuperAdminCompanyFormComponent } from './superadmin/tenants/company-for
 import { SuperAdminPropertyComponent } from './superadmin/property/property.component';
 import { SuperAdminMappingFormComponent } from './superadmin/property/mapping-form.component';
 import { SuperAdminProfileComponent } from './superadmin/profile/profile.component';
-import { superAdminAuthGuard } from './core/guards/auth.guard';
+import { superAdminAuthGuard, adminAuthGuard } from './core/guards/auth.guard';
 
+import { AdminLoginComponent } from './admin/login/login.component';
 import { AdminLayoutComponent } from './admin/layout/layout.component';
 import { AdminDashboardComponent } from './admin/dashboard/dashboard.component';
 import { AdminUsersComponent } from './admin/users/users.component';
@@ -33,9 +34,11 @@ export const routes: Routes = [
       { path: 'profile', component: SuperAdminProfileComponent }
     ]
   },
+  { path: 'admin/login', component: AdminLoginComponent },
   {
     path: 'admin',
     component: AdminLayoutComponent,
+    canActivate: [adminAuthGuard],
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: AdminDashboardComponent },

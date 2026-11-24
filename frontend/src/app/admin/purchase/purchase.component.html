@@ -1,63 +1,41 @@
 <div class="content-body">
   <div class="page-title-group">
-    <div class="org-kicker">Workspace Store</div>
+    <div class="org-kicker">{{ api.activeTenantName() || 'Workspace' }} Store</div>
     <h1 class="page-title">App Purchase & Licenses</h1>
-    <p class="page-subtitle">Manage subscribed applications and expand your workspace capabilities.</p>
+    <p class="page-subtitle">Subscribed applications and workspace license controls for {{ api.activeTenantName() }}.</p>
   </div>
 
-  <div class="app-cards-grid">
-    <div class="app-card">
+  <div *ngIf="apps().length === 0" style="background: white; border: 1px dashed var(--border-color); border-radius: 12px; padding: 40px; text-align: center;">
+    <h3 style="font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;">No Subscribed Applications Found</h3>
+    <p style="font-size: 12px; color: var(--text-muted);">Please contact your Platform Administrator to assign and activate application licenses.</p>
+  </div>
+
+  <div *ngIf="apps().length > 0" class="app-cards-grid">
+    <div *ngFor="let app of apps()" class="app-card">
       <div class="app-card-header">
         <div class="app-badge-box">
-          <span class="app-number">01</span>
+          <span class="app-number">{{ app.num }}</span>
           <div class="app-title-box">
-            <h3>Eluthukkal app</h3>
+            <h3>{{ app.name }}</h3>
             <p>Active Subscription</p>
           </div>
         </div>
-        <span class="badge badge-green">Subscribed</span>
+        <span class="badge" [ngClass]="app.status === 'Published' ? 'badge-green' : 'badge-yellow'">
+          {{ app.status }}
+        </span>
       </div>
-      <p class="app-desc">Tamil learning and interactive writing platform for enterprise students and team members.</p>
-      <div style="font-size: 12px; color: var(--text-muted);">
-        Destination link: <span style="color: var(--primary);">https://eluthukkal.macvelsoftware.com</span>
-      </div>
-      <button class="btn btn-secondary" style="width: 100%;">Manage License</button>
-    </div>
 
-    <div class="app-card">
-      <div class="app-card-header">
-        <div class="app-badge-box">
-          <span class="app-number">02</span>
-          <div class="app-title-box">
-            <h3>Alphabets app</h3>
-            <p>Active Subscription</p>
-          </div>
-        </div>
-        <span class="badge badge-green">Subscribed</span>
-      </div>
-      <p class="app-desc">English alphabets, phonics and pronunciation interactive workspace.</p>
-      <div style="font-size: 12px; color: var(--text-muted);">
-        Destination link: <span style="color: var(--primary);">https://alphabets.macvelsoftware.com</span>
-      </div>
-      <button class="btn btn-secondary" style="width: 100%;">Manage License</button>
-    </div>
+      <p class="app-desc">{{ app.desc || (app.name + ' workspace platform for enterprise team members.') }}</p>
 
-    <div class="app-card">
-      <div class="app-card-header">
-        <div class="app-badge-box">
-          <span class="app-number">03</span>
-          <div class="app-title-box">
-            <h3>3d image</h3>
-            <p>Available for Activation</p>
-          </div>
-        </div>
-        <span class="badge badge-yellow">Pending Link</span>
+      <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px; word-break: break-all;">
+        Destination link: 
+        <span *ngIf="app.app_link" style="color: var(--primary); font-family: monospace;">{{ app.app_link }}</span>
+        <span *ngIf="!app.app_link" style="color: var(--text-placeholder);">Not configured</span>
       </div>
-      <p class="app-desc">3D visualizer and interactive asset inspection tools for advanced media workflows.</p>
-      <div style="font-size: 12px; color: var(--text-muted);">
-        Destination link: <span style="color: var(--text-muted);">Configured in Super Admin</span>
-      </div>
-      <button class="btn btn-primary" style="width: 100%;">Activate Now</button>
+
+      <button class="btn btn-primary" (click)="openApp(app)" style="width: 100%;">
+        {{ app.btn_label || 'Open Application' }} &nearr;
+      </button>
     </div>
   </div>
 </div>

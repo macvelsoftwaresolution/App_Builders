@@ -40,6 +40,7 @@ Route::put('/admin/profile', [ProfileController::class, 'updateAdminProfile']);
 Route::get('/admin/dashboard', [TenantAdminController::class, 'dashboard']);
 Route::get('/admin/apps', [TenantAdminController::class, 'apps']);
 Route::put('/admin/apps/{id}', [TenantAdminController::class, 'updateApp']);
+Route::post('/admin/apps/{id}/generate-codes', [TenantAdminController::class, 'generateCodes']);
 
 // Company Admin Users
 Route::get('/admin/users', [TenantAdminController::class, 'users']);

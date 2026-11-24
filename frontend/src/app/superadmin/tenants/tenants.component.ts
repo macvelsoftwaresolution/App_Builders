@@ -59,6 +59,17 @@ export class SuperAdminTenantsComponent implements OnInit {
 
   openTenantPortal(comp: Company) {
     this.api.setTenant(comp.key, comp.name);
+    this.api.isAdminLoggedIn.set(true);
+    localStorage.setItem('admin_auth', 'true');
+    const user = {
+      id: comp.id,
+      displayName: comp.admin || comp.name,
+      email: comp.email,
+      organization: comp.name,
+      key: comp.key
+    };
+    this.api.currentAdminUser.set(user);
+    try { localStorage.setItem('admin_user', JSON.stringify(user)); } catch (e) {}
     this.router.navigate(['/admin/dashboard'], { queryParams: { tenant: comp.key } });
   }
 

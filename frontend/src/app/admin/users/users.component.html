@@ -1,9 +1,9 @@
 <div class="content-body">
   <!-- Header Matching Screenshot 2 -->
   <div class="page-title-group">
-    <div class="org-kicker">Acme Technologies</div>
+    <div class="org-kicker">{{ api.activeTenantName() || 'Workspace' }}</div>
     <h1 class="page-title">User Details</h1>
-    <p class="page-subtitle">View user details and manage access to your workspace.</p>
+    <p class="page-subtitle">View user details and manage access for {{ api.activeTenantName() }}.</p>
   </div>
 
   <!-- KPI Cards -->

@@ -87,6 +87,8 @@ class CompanyController extends Controller
                     'domain' => $c->domain,
                     'email' => $c->email,
                     'phone' => $c->phone,
+                    'username' => $c->username ?: $c->email ?: $c->key,
+                    'password' => $c->password ?: 'admin123',
                     'location' => $c->location,
                     'admin' => $c->admin,
                     'approval' => $c->approval,
@@ -170,6 +172,8 @@ class CompanyController extends Controller
         $domain = $request->input('domain', '');
         $email = $request->input('email', '');
         $phone = $request->input('phone', '');
+        $username = trim($request->input('username', '')) ?: ($email ?: $newKey);
+        $password = trim($request->input('password', '')) ?: 'admin123';
         $location = $request->input('location', '');
         $admin = $request->input('admin', '');
         $assignedAppsStr = $request->input('apps', '');
@@ -234,6 +238,8 @@ class CompanyController extends Controller
             'domain' => $domain,
             'email' => $email,
             'phone' => $phone,
+            'username' => $username,
+            'password' => $password,
             'location' => $location,
             'admin' => $admin,
             'approval' => $request->input('approval', 'Approved'),
@@ -258,6 +264,8 @@ class CompanyController extends Controller
                 'domain' => $domain,
                 'email' => $email,
                 'phone' => $phone,
+                'username' => $username,
+                'password' => $password,
                 'location' => $location,
                 'admin' => $admin,
                 'approval' => $companyData['approval'],
@@ -288,7 +296,7 @@ class CompanyController extends Controller
             $company = Company::where('key', $key)->orWhere('id', $key)->first();
             if ($company) {
                 $company->update($request->only([
-                    'name', 'domain', 'email', 'phone', 'location', 'admin', 'approval', 'policy', 'stats'
+                    'name', 'domain', 'email', 'phone', 'username', 'password', 'location', 'admin', 'approval', 'policy', 'stats'
                 ]));
                 $company->load(['apps', 'users']);
                 return response()->json(['success' => true, 'data' => $company]);

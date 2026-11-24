@@ -1,0 +1,50 @@
+<div style="min-height: 100vh; background: #0f172a; display: flex; align-items: center; justify-content: center; padding: 24px;">
+  <div style="background: white; border-radius: 16px; padding: 36px 32px; width: 100%; max-width: 440px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+    
+    <!-- Brand Header -->
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px;">
+      <div class="brand-logo-icon" style="background: #2563eb;">M</div>
+      <div>
+        <div style="font-size: 18px; font-weight: 700; color: #0f172a;">Macvel Company Admin</div>
+        <div style="font-size: 12px; color: #64748b;">Enterprise Workspace Portal</div>
+      </div>
+    </div>
+
+    <!-- Title & Instructions -->
+    <div style="margin-bottom: 20px;">
+      <h2 style="font-size: 20px; font-weight: 700; color: #0f172a;">Sign in to your company</h2>
+      <p style="font-size: 13px; color: #64748b; margin-top: 4px;">Enter the company username and password configured for your workspace.</p>
+    </div>
+
+    <!-- Error Alert -->
+    <div *ngIf="errorMessage()" style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px;">
+      {{ errorMessage() }}
+    </div>
+
+    <form (ngSubmit)="login()" style="display: flex; flex-direction: column; gap: 16px;">
+      
+      <!-- Company Username Field -->
+      <div>
+        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">Company Username / Email</label>
+        <input type="text" name="identifier" [(ngModel)]="identifier" class="form-input" placeholder="e.g. selvamalathi36" required style="font-size: 14px; padding: 10px 12px;">
+      </div>
+
+      <!-- Password Field -->
+      <div>
+        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">Company Password</label>
+        <input type="password" name="password" [(ngModel)]="password" class="form-input" placeholder="Enter password" required style="font-size: 14px; padding: 10px 12px;">
+      </div>
+
+      <!-- Submit Button -->
+      <button type="submit" [disabled]="isLoading()" class="btn btn-primary" style="width: 100%; padding: 11px; font-size: 14px; margin-top: 8px;">
+        <span *ngIf="isLoading()">Signing in...</span>
+        <span *ngIf="!isLoading()">Sign in as Company Admin &rarr;</span>
+      </button>
+    </form>
+
+    <!-- Bottom Links -->
+    <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #64748b;">
+      Platform Administrator? <a routerLink="/superadmin/login" style="color: #2563eb; text-decoration: none; font-weight: 600;">Sign in to Super Admin &rarr;</a>
+    </div>
+  </div>
+</div>
