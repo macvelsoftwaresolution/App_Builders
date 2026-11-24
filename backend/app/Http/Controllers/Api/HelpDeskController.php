@@ -79,15 +79,73 @@ class HelpDeskController extends Controller
         return response()->json(['success' => true, 'count' => count($codes), 'codes' => $codes], 201);
     }
 
+    /**
+     * Delete a book's unused spare codes. Given codes are kept: they are in a
+     * customer's hands and must stay on record so they are never reissued.
+     */
+    public function deleteReserve($id)
+    {
+        $deleted = ReserveCode::where('mapping_id', $id)->where('status', 'Available')->delete();
+        $kept = ReserveCode::where('mapping_id', $id)->where('status', 'Issued')->count();
+
+        return response()->json(['success' => true, 'deleted' => $deleted, 'kept' => $kept]);
+    }
+
     /** All reserve codes for one book. */
     public function reserveCodes($id)
     {
         $codes = ReserveCode::where('mapping_id', $id)
             ->orderByRaw("case when status = 'Available' then 0 else 1 end")
             ->orderBy('id')
-            ->get(['id', 'code', 'status', 'help_ticket_id', 'issued_at', 'created_at']);
+            ->get(['id', 'code', 'status', 'help_ticket_id', 'issued_to', 'issued_at', 'created_at']);
 
         return response()->json(['success' => true, 'data' => $codes]);
+    }
+
+    /**
+     * Tick a spare code as given out by hand (or untick it).
+     * A given code is never handed out again by a help request.
+     */
+    public function markReserveCode(Request $request, $codeId)
+    {
+        $data = $request->validate([
+            'given' => 'required|boolean',
+            'issued_to' => 'nullable|string|max:255',
+        ]);
+
+        $result = DB::transaction(function () use ($codeId, $data) {
+            $code = ReserveCode::lockForUpdate()->find($codeId);
+            if (!$code) {
+                return [404, 'Code not found'];
+            }
+
+            if ($data['given']) {
+                if ($code->status === 'Issued') {
+                    return [409, "{$code->code} was already given out" . ($code->help_ticket_id ? " for {$code->help_ticket_id}" : '') . '.'];
+                }
+                $code->update(['status' => 'Issued', 'issued_to' => $data['issued_to'] ?? null, 'issued_at' => now()]);
+                return [200, $code];
+            }
+
+            if ($code->help_ticket_id) {
+                return [409, "{$code->code} belongs to help request {$code->help_ticket_id} and can't be unmarked."];
+            }
+            $code->update(['status' => 'Available', 'issued_to' => null, 'issued_at' => null]);
+            return [200, $code];
+        });
+
+        [$status, $payload] = $result;
+        if ($status !== 200) {
+            return response()->json(['success' => false, 'error' => $payload], $status);
+        }
+
+        if ($data['given']) {
+            $this->addToBookCodes($payload->mapping_id, $payload->code);
+        } else {
+            $this->removeFromBookCodes($payload->mapping_id, $payload->code);
+        }
+
+        return response()->json(['success' => true, 'data' => $payload->only(['id', 'code', 'status', 'help_ticket_id', 'issued_to', 'issued_at', 'created_at'])]);
     }
 
     public function tickets(Request $request)
@@ -235,12 +293,22 @@ class HelpDeskController extends Controller
     /** Make an issued code a regular scratch code of the book, like the printed ones. */
     private function addToBookCodes(int $mappingId, string $code): void
     {
+        $this->editBookCodes($mappingId, fn (array $codes) => array_values(array_unique(array_merge($codes, [$code]))));
+    }
+
+    private function removeFromBookCodes(int $mappingId, string $code): void
+    {
+        $this->editBookCodes($mappingId, fn (array $codes) => array_values(array_diff($codes, [$code])));
+    }
+
+    private function editBookCodes(int $mappingId, callable $change): void
+    {
         $path = storage_path('app/mappings.json');
         if (file_exists($path)) {
             $list = json_decode(file_get_contents($path) ?: '[]', true) ?: [];
             foreach ($list as &$item) {
                 if (($item['id'] ?? null) == $mappingId) {
-                    $item['scratch_codes'] = array_values(array_unique(array_merge($item['scratch_codes'] ?? [], [$code])));
+                    $item['scratch_codes'] = $change($item['scratch_codes'] ?? []);
                 }
             }
             unset($item);
@@ -250,7 +318,7 @@ class HelpDeskController extends Controller
         try {
             $app = AppMapping::find($mappingId);
             if ($app) {
-                $app->scratch_codes = array_values(array_unique(array_merge($app->scratch_codes ?? [], [$code])));
+                $app->scratch_codes = $change($app->scratch_codes ?? []);
                 $app->save();
             }
         } catch (\Throwable $e) {

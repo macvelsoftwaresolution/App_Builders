@@ -43,6 +43,8 @@ Route::delete('/superadmin/users/{id}', [SuperAdminUserController::class, 'destr
 Route::get('/superadmin/help/books', [HelpDeskController::class, 'books']);
 Route::get('/superadmin/help/books/{id}/reserve', [HelpDeskController::class, 'reserveCodes']);
 Route::post('/superadmin/help/books/{id}/reserve', [HelpDeskController::class, 'generateReserve']);
+Route::delete('/superadmin/help/books/{id}/reserve', [HelpDeskController::class, 'deleteReserve']);
+Route::put('/superadmin/help/reserve/{codeId}', [HelpDeskController::class, 'markReserveCode']);
 Route::get('/superadmin/help/tickets', [HelpDeskController::class, 'tickets']);
 Route::post('/superadmin/help/tickets', [HelpDeskController::class, 'storeTicket']);
 Route::put('/superadmin/help/tickets/{id}', [HelpDeskController::class, 'updateTicket']);

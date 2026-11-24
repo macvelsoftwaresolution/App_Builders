@@ -280,25 +280,61 @@
                   </div>
                 </td>
                 <td>
-                  <button class="btn btn-secondary btn-sm" [disabled]="b.reserve_total === 0" (click)="toggleCodes(b)">
-                    {{ openCodesFor() === b.id ? 'Hide codes' : 'View codes' }}
-                  </button>
+                  <div style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
+                    <button class="btn btn-secondary btn-sm btn-danger-outline" [disabled]="b.reserve_available === 0 || deletingId() === b.id"
+                            (click)="deleteSpares(b)" [title]="b.reserve_available === 0 ? 'No spare codes to delete' : 'Delete unused spare codes'">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                      </svg>
+                      {{ deletingId() === b.id ? 'Deleting...' : 'Delete spares' }}
+                    </button>
+                    <button class="btn btn-secondary btn-sm" [disabled]="b.reserve_total === 0" (click)="toggleCodes(b)">
+                      {{ openCodesFor() === b.id ? 'Hide codes' : 'View codes' }}
+                    </button>
+                  </div>
                 </td>
               </tr>
               <tr *ngIf="openCodesFor() === b.id">
                 <td colspan="6" style="background: var(--bg-page);">
                   <div *ngIf="codesLoading()" style="font-size: 12px; color: var(--text-muted);">Loading codes...</div>
                   <ng-container *ngIf="!codesLoading()">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                      <span style="font-size: 12px; color: var(--text-muted);">{{ codes().length }} codes</span>
-                      <button class="btn btn-secondary btn-sm" (click)="downloadCsv(b)">Download CSV</button>
-                    </div>
-                    <div class="code-grid">
-                      <div *ngFor="let c of codes()" class="code-cell" [class.code-cell-used]="c.status === 'Issued'"
-                           [title]="c.status === 'Issued' ? 'Issued for ' + c.help_ticket_id : 'Available'">
-                        <span>{{ c.code }}</span>
-                        <span class="code-cell-tag">{{ c.status === 'Issued' ? c.help_ticket_id : 'spare' }}</span>
+                    <div class="code-toolbar">
+                      <div class="code-filter" role="group" aria-label="Filter codes">
+                        <button type="button" [class.on]="codeFilter() === 'all'" (click)="codeFilter.set('all')">All {{ codes().length }}</button>
+                        <button type="button" [class.on]="codeFilter() === 'Available'" (click)="codeFilter.set('Available')">Spare {{ codes().length - givenCount() }}</button>
+                        <button type="button" [class.on]="codeFilter() === 'Issued'" (click)="codeFilter.set('Issued')">✓ Given {{ givenCount() }}</button>
                       </div>
+                      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <input type="text" class="form-input" placeholder="Find code or name..." [value]="codeSearch()"
+                               (input)="codeSearch.set($any($event.target).value)" style="width: 190px; font-size: 12px; padding: 6px 10px;">
+                        <button class="btn btn-secondary btn-sm" (click)="downloadCsv(b)">Download CSV</button>
+                      </div>
+                    </div>
+                    <p style="font-size: 11px; color: var(--text-muted); margin: 0 0 10px;">
+                      Tick a code once you give it to someone. Ticked codes are never given out again.
+                    </p>
+                    <div *ngIf="filteredCodes().length === 0" style="font-size: 12px; color: var(--text-muted); padding: 12px 0;">No codes match.</div>
+                    <div class="code-grid">
+                      <label *ngFor="let c of filteredCodes()" class="code-cell" [class.code-cell-used]="c.status === 'Issued'"
+                             [title]="c.status === 'Issued' ? 'Given' + (c.issued_to ? ' to ' + c.issued_to : '') + (c.help_ticket_id ? ' for ' + c.help_ticket_id : '') + (c.issued_at ? ' on ' + (c.issued_at | date: 'd MMM y, h:mm a') : '') : 'Spare: tick when you give it to someone'">
+                        <input type="checkbox" class="code-tick" [checked]="c.status === 'Issued'"
+                               [disabled]="markingCodeId() === c.id || !!c.help_ticket_id"
+                               (change)="toggleGiven(c, $event)" [attr.aria-label]="'Mark ' + c.code + ' as given'">
+                        <span class="code-body">
+                          <span class="code-text">{{ c.code }}</span>
+                          <span *ngIf="c.status === 'Issued'; else spareTag" class="code-given">
+                            ✓ Given<span *ngIf="c.issued_to || c.help_ticket_id" class="code-given-who"> · {{ c.issued_to || c.help_ticket_id }}</span><span *ngIf="c.issued_at" class="code-given-who"> · {{ c.issued_at | date: 'd MMM' }}</span>
+                          </span>
+                          <ng-template #spareTag><span class="code-cell-tag">spare</span></ng-template>
+                        </span>
+                        <button type="button" class="code-copy" (click)="$event.preventDefault(); copy(c.code)" [attr.aria-label]="'Copy ' + c.code" title="Copy">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2"/>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                          </svg>
+                        </button>
+                      </label>
                     </div>
                   </ng-container>
                 </td>

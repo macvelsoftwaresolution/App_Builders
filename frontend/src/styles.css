@@ -856,19 +856,86 @@ input:checked + .slider:before {
 }
 .code-cell {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 6px 8px 6px 10px;
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: 6px;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
 }
-.code-cell-used { opacity: 0.55; text-decoration: line-through; }
+.code-cell:hover { border-color: var(--primary-border); }
+.code-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.code-text { overflow-wrap: anywhere; }
+.code-tick { width: 16px; height: 16px; accent-color: #16a34a; cursor: pointer; flex-shrink: 0; margin: 0; }
+.code-tick:disabled { cursor: not-allowed; }
+
+/* Given codes: green, ticked, struck through so nobody hands them out again */
+.code-cell-used { background: #f0fdf4; border-color: #86efac; }
+.code-cell-used .code-text { text-decoration: line-through; color: #64748b; }
+.code-given {
+  font-family: var(--font-family);
+  font-size: 10px;
+  font-weight: 700;
+  color: #15803d;
+  overflow-wrap: anywhere;
+}
+.code-given-who { font-weight: 500; }
 .code-cell-tag {
-  font-family: inherit;
+  font-family: var(--font-family);
   font-size: 10px;
   color: var(--text-muted);
-  text-decoration: none;
 }
+.code-copy {
+  background: none;
+  border: none;
+  padding: 3px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  flex-shrink: 0;
+}
+.code-copy:hover { color: var(--primary); background: var(--primary-light); }
+
+.code-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.code-filter {
+  display: inline-flex;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+.code-filter button {
+  background: none;
+  border: none;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.code-filter button + button { border-left: 1px solid var(--border-color); }
+.code-filter button.on { background: var(--primary-light); color: var(--primary); }
+
+.btn-danger-outline {
+  color: #dc2626;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-danger-outline:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.btn-danger-outline:disabled { color: var(--text-placeholder); }

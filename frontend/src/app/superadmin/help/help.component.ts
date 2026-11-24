@@ -41,9 +41,20 @@ export class SuperAdminHelpComponent implements OnInit {
   // Reserve codes
   generateCount: Record<number, number> = {};
   generatingId = signal<number | null>(null);
+  deletingId = signal<number | null>(null);
   openCodesFor = signal<number | null>(null);
   codes = signal<ReserveCode[]>([]);
   codesLoading = signal(false);
+  codeFilter = signal<'all' | 'Available' | 'Issued'>('all');
+  codeSearch = signal('');
+  markingCodeId = signal<number | null>(null);
+  filteredCodes = computed(() => {
+    const f = this.codeFilter();
+    const q = this.codeSearch().trim().toUpperCase();
+    return this.codes().filter(c => (f === 'all' || c.status === f) && (!q || c.code.includes(q)
+      || (c.issued_to || '').toUpperCase().includes(q) || (c.help_ticket_id || '').includes(q)));
+  });
+  givenCount = computed(() => this.codes().filter(c => c.status === 'Issued').length);
 
   // Most recently issued code, shown prominently so it can be shared with the customer
   lastIssued = signal<HelpTicket | null>(null);
@@ -204,13 +215,88 @@ export class SuperAdminHelpComponent implements OnInit {
     });
   }
 
+  deleteSpares(book: HelpBook) {
+    const keptNote = book.reserve_issued
+      ? `\n\nThe ${book.reserve_issued} code(s) already given out will be kept.`
+      : '';
+    if (!confirm(`Delete ${book.reserve_available} unused spare codes for "${book.name}"?${keptNote}\n\nThis cannot be undone.`)) return;
+
+    this.clearMessages();
+    this.deletingId.set(book.id);
+    this.api.deleteSpareCodes(book.id).subscribe({
+      next: (res) => {
+        this.deletingId.set(null);
+        this.successMessage.set(`Deleted ${res.deleted} spare codes for ${book.name}.`
+          + (res.kept ? ` Kept ${res.kept} given code(s).` : ''));
+        this.loadBooks();
+        if (this.openCodesFor() === book.id) {
+          if (res.kept) this.loadCodes(book.id);
+          else this.openCodesFor.set(null);
+        }
+      },
+      error: (err) => {
+        this.deletingId.set(null);
+        this.errorMessage.set(err?.error?.error || 'Could not delete spare codes.');
+      }
+    });
+  }
+
   toggleCodes(book: HelpBook) {
     if (this.openCodesFor() === book.id) {
       this.openCodesFor.set(null);
       return;
     }
     this.openCodesFor.set(book.id);
+    this.codeFilter.set('all');
+    this.codeSearch.set('');
     this.loadCodes(book.id);
+  }
+
+  /** Tick = this code has been handed to someone and must not be used again. */
+  toggleGiven(c: ReserveCode, event: Event) {
+    const checkbox = event.target as HTMLInputElement;
+    const given = checkbox.checked;
+    let issuedTo: string | undefined;
+
+    if (given) {
+      const who = prompt(`Mark ${c.code} as given?\n\nWho was it given to? (optional: name or phone)`, '');
+      if (who === null) {
+        checkbox.checked = false; // cancelled
+        return;
+      }
+      issuedTo = who.trim();
+    } else {
+      if (c.help_ticket_id) {
+        checkbox.checked = true;
+        this.errorMessage.set(`${c.code} was issued for ${c.help_ticket_id} and can't be unmarked.`);
+        return;
+      }
+      if (!confirm(`Unmark ${c.code}? It will become a spare code again and may be given to someone else.`)) {
+        checkbox.checked = true;
+        return;
+      }
+    }
+
+    this.clearMessages();
+    this.markingCodeId.set(c.id);
+    this.api.markReserveCode(c.id, given, issuedTo).subscribe({
+      next: (res) => {
+        this.markingCodeId.set(null);
+        this.codes.update(list => list.map(x => (x.id === c.id ? { ...x, ...res.data } : x)));
+        const delta = given ? 1 : -1;
+        this.books.update(list => list.map(b => b.id === this.openCodesFor()
+          ? { ...b, reserve_available: b.reserve_available - delta, reserve_issued: b.reserve_issued + delta }
+          : b));
+        this.successMessage.set(given ? `${c.code} marked as given. It won't be issued again.` : `${c.code} is a spare code again.`);
+        this.loadBooks();
+      },
+      error: (err) => {
+        this.markingCodeId.set(null);
+        checkbox.checked = !given;
+        this.errorMessage.set(err?.error?.error || 'Could not update the code.');
+        if (this.openCodesFor()) this.loadCodes(this.openCodesFor()!);
+      }
+    });
   }
 
   loadCodes(bookId: number) {
@@ -225,8 +311,8 @@ export class SuperAdminHelpComponent implements OnInit {
   }
 
   downloadCsv(book: HelpBook) {
-    const rows = [['Code', 'Status', 'Help request', 'Issued at'],
-      ...this.codes().map(c => [c.code, c.status, c.help_ticket_id || '', c.issued_at || ''])];
+    const rows = [['Code', 'Status', 'Given to', 'Help request', 'Given at'],
+      ...this.codes().map(c => [c.code, c.status === 'Issued' ? 'Given' : 'Spare', c.issued_to || '', c.help_ticket_id || '', c.issued_at || ''])];
     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     const a = document.createElement('a');
@@ -245,6 +331,9 @@ export class SuperAdminHelpComponent implements OnInit {
   private refresh() {
     this.loadTickets();
     this.loadBooks();
+    // Keep an open code list in sync, so a code just issued no longer shows as spare.
+    const open = this.openCodesFor();
+    if (open !== null) this.loadCodes(open);
   }
 
   private clearMessages() {

@@ -86,6 +86,7 @@ export interface ReserveCode {
   code: string;
   status: 'Available' | 'Issued';
   help_ticket_id?: string;
+  issued_to?: string;
   issued_at?: string;
   created_at: string;
 }
@@ -279,6 +280,14 @@ export class ApiService {
 
   public generateReserveCodes(bookId: number, count: number, prefix?: string): Observable<{ success: boolean; count: number; codes: string[] }> {
     return this.http.post<{ success: boolean; count: number; codes: string[] }>(`${this.baseUrl}/superadmin/help/books/${bookId}/reserve`, { count, prefix: prefix || null });
+  }
+
+  public deleteSpareCodes(bookId: number): Observable<{ success: boolean; deleted: number; kept: number }> {
+    return this.http.delete<{ success: boolean; deleted: number; kept: number }>(`${this.baseUrl}/superadmin/help/books/${bookId}/reserve`);
+  }
+
+  public markReserveCode(codeId: number, given: boolean, issuedTo?: string): Observable<{ success: boolean; data: ReserveCode }> {
+    return this.http.put<{ success: boolean; data: ReserveCode }>(`${this.baseUrl}/superadmin/help/reserve/${codeId}`, { given, issued_to: issuedTo || null });
   }
 
   public getHelpTickets(filters: { status?: string; search?: string } = {}): Observable<HelpTicketsResponse> {

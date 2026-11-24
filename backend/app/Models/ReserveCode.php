@@ -12,6 +12,7 @@ class ReserveCode extends Model
         'code',
         'status',
         'help_ticket_id',
+        'issued_to',
         'issued_at',
     ];
 
