@@ -120,7 +120,7 @@ export class SuperAdminMappingFormComponent implements OnInit {
           this.isSaving.set(false);
           this.successMsg.set('Mapping details saved successfully!');
           setTimeout(() => {
-            this.router.navigate(['/superadmin/property'], { queryParams: { tenant: this.editModel.company_key } });
+            this.router.navigate(['/superadmin/property']);
           }, 600);
         },
         error: (err) => {
@@ -134,7 +134,7 @@ export class SuperAdminMappingFormComponent implements OnInit {
           this.isSaving.set(false);
           this.successMsg.set('New application mapping created successfully!');
           setTimeout(() => {
-            this.router.navigate(['/superadmin/property'], { queryParams: { tenant: this.editModel.company_key } });
+            this.router.navigate(['/superadmin/property']);
           }, 600);
         },
         error: (err) => {

@@ -15,30 +15,20 @@
     </button>
   </div>
 
-  <!-- Tenant selector bar -->
-  <div style="background: white; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between;">
-    <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">
-      Select Workspace Tenant:
-    </div>
-    <select [ngModel]="selectedTenantKey()" (ngModelChange)="onTenantChange($event)" class="form-select" style="width: 280px; font-weight: 500;">
-      <option value="">Default Platform Apps</option>
-      <option *ngFor="let c of companies()" [value]="c.key">{{ c.name }} ({{ c.id }})</option>
-    </select>
-  </div>
-
   <!-- Application Mapping Table -->
   <div class="table-container">
     <div class="table-header-bar">
       <div>
-        <div class="table-title">Application Mapping</div>
-        <div class="table-subtitle">All Application Buttons & Destination URLs</div>
+        <div class="table-title">All Application Mappings ({{ mappings().length }})</div>
+        <div class="table-subtitle">All Application Buttons & Destination URLs across workspaces</div>
       </div>
     </div>
 
-    <table class="data-table">
+    <table *ngIf="mappings().length > 0" class="data-table">
       <thead>
         <tr>
           <th>Application button</th>
+          <th>Tenant Company</th>
           <th>Application link</th>
           <th>Language</th>
           <th>Status</th>
@@ -50,6 +40,11 @@
           <td>
             <div style="font-weight: 600; color: var(--text-primary);">{{ item.name }}</div>
             <div style="font-size: 11px; color: var(--text-muted);">Button {{ item.num }}</div>
+          </td>
+          <td>
+            <span class="badge badge-blue" style="font-size: 11px; font-weight: 600;">
+              {{ getCompanyName(item.company_key) }}
+            </span>
           </td>
           <td>
             <span *ngIf="item.app_link" style="font-family: monospace; font-size: 12px; color: #2563eb;">
@@ -80,7 +75,7 @@
     </table>
 
     <div *ngIf="!isLoading() && mappings().length === 0" style="padding: 40px; text-align: center; color: var(--text-muted); font-size: 13px;">
-      No application mappings found for this tenant workspace. Click <strong>+ Add mapping</strong> to create one.
+      No application mappings found. Click <strong>+ Add mapping</strong> to create one.
     </div>
   </div>
 </div>

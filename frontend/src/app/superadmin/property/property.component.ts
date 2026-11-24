@@ -12,47 +12,30 @@ import { ApiService, AppMapping, Company } from '../../core/services/api.service
 })
 export class SuperAdminPropertyComponent implements OnInit {
   companies = signal<Company[]>([]);
-  selectedTenantKey = signal<string>('');
   mappings = signal<AppMapping[]>([]);
   isLoading = signal(true);
 
   constructor(
     public api: ApiService, 
-    private router: Router,
-    private route: ActivatedRoute
+    private router: Router
   ) {}
 
   ngOnInit() {
-    this.route.queryParams.subscribe(params => {
-      const qTenant = params['tenant'];
-      this.loadCompanies(qTenant);
-    });
+    this.loadCompanies();
+    this.loadMappings();
   }
 
-  loadCompanies(presetTenant?: string) {
+  loadCompanies() {
     this.api.getCompanies().subscribe({
       next: (res) => {
-        const comps = res.data || [];
-        this.companies.set(comps);
-        if (comps.length > 0) {
-          const current = presetTenant || this.selectedTenantKey() || this.api.activeTenantKey() || comps[0].key;
-          this.selectedTenantKey.set(current);
-          this.loadMappings(current);
-        } else {
-          this.loadMappings('');
-        }
+        this.companies.set(res.data || []);
       }
     });
   }
 
-  onTenantChange(key: string) {
-    this.selectedTenantKey.set(key);
-    this.loadMappings(key);
-  }
-
-  loadMappings(tenantKey: string) {
+  loadMappings() {
     this.isLoading.set(true);
-    this.api.getMappings(tenantKey).subscribe({
+    this.api.getMappings('').subscribe({
       next: (res) => {
         this.isLoading.set(false);
         this.mappings.set(res.data || []);
@@ -63,10 +46,14 @@ export class SuperAdminPropertyComponent implements OnInit {
     });
   }
 
+  getCompanyName(key?: string): string {
+    if (!key) return 'Default Platform';
+    const c = this.companies().find(comp => comp.key === key);
+    return c ? c.name : key;
+  }
+
   goToAddMapping() {
-    this.router.navigate(['/superadmin/property/add'], {
-      queryParams: { tenant: this.selectedTenantKey() }
-    });
+    this.router.navigate(['/superadmin/property/add']);
   }
 
   goToEditMapping(mapping: AppMapping) {
@@ -78,7 +65,7 @@ export class SuperAdminPropertyComponent implements OnInit {
     if (confirm('Are you sure you want to delete this application mapping?')) {
       this.api.deleteMapping(id).subscribe({
         next: () => {
-          this.loadMappings(this.selectedTenantKey());
+          this.loadMappings();
         }
       });
     }

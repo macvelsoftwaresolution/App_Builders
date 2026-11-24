@@ -94,27 +94,25 @@ class MappingController extends Controller
 
     public function index(Request $request)
     {
-        $tenantKey = $request->header('X-Tenant-Key') ?: $request->query('tenant');
+        $tenantKey = $request->query('tenant');
 
         try {
             $query = AppMapping::query();
-            if ($tenantKey) {
+            if ($tenantKey && $tenantKey !== 'all') {
                 $query->where('company_key', $tenantKey);
             }
 
             $apps = $query->get();
-            if ($apps->isNotEmpty() || $tenantKey) {
-                return response()->json([
-                    'success' => true,
-                    'data' => $apps
-                ]);
-            }
+            return response()->json([
+                'success' => true,
+                'data' => $apps
+            ]);
         } catch (\Throwable $e) {
             // Fallback to json storage
         }
 
         $list = $this->getJsonDb();
-        if ($tenantKey) {
+        if ($tenantKey && $tenantKey !== 'all') {
             $list = array_values(array_filter($list, function ($item) use ($tenantKey) {
                 return ($item['company_key'] ?? '') === $tenantKey;
             }));
