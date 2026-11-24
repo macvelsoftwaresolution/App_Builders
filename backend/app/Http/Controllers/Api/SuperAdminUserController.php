@@ -57,29 +57,51 @@ class SuperAdminUserController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function show($id)
     {
-        $data = $request->validate([
-            'company_key' => 'required|string',
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
+        $user = TenantUser::with('company:key,name')->find($id);
+        if (!$user) {
+            return response()->json(['success' => false, 'error' => 'User not found'], 404);
+        }
+
+        $row = $user->toArray();
+        $row['company_name'] = $user->company->name ?? $user->company_key;
+        unset($row['company']);
+
+        return response()->json(['success' => true, 'data' => $row]);
+    }
+
+    private function rules(bool $creating): array
+    {
+        $req = $creating ? 'required' : 'sometimes|required';
+
+        return [
+            'name' => "$req|string|max:255",
+            'email' => "$req|email|max:255",
+            'phone' => 'nullable|string|max:30',
+            'role' => 'nullable|string|max:100',
+            'department' => 'nullable|string|max:100',
             'app_access' => 'nullable|string|max:255',
             'status' => 'nullable|string|in:Active,Invited,Suspended',
-        ]);
+            'notes' => 'nullable|string|max:2000',
+        ];
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate(['company_key' => 'required|string'] + $this->rules(true));
 
         $company = Company::where('key', $data['company_key'])->first();
         if (!$company) {
             return response()->json(['success' => false, 'error' => 'Company not found'], 404);
         }
 
-        $user = TenantUser::create([
-            'id' => $this->nextUserId(),
-            'company_key' => $company->key,
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'app_access' => $data['app_access'] ?? '',
-            'status' => $data['status'] ?? 'Active',
-        ]);
+        // Submitted values win over defaults; id and company are always set here.
+        $user = TenantUser::create(array_merge(
+            ['app_access' => '', 'status' => 'Active'],
+            array_filter($data, fn ($v) => $v !== null),
+            ['id' => $this->nextUserId(), 'company_key' => $company->key]
+        ));
 
         $this->syncCompanyStats($company->key);
 
@@ -93,12 +115,13 @@ class SuperAdminUserController extends Controller
             return response()->json(['success' => false, 'error' => 'User not found'], 404);
         }
 
-        $data = $request->validate([
-            'name' => 'sometimes|required|string|max:255',
-            'email' => 'sometimes|required|email|max:255',
-            'app_access' => 'nullable|string|max:255',
-            'status' => 'sometimes|string|in:Active,Invited,Suspended',
-        ]);
+        $data = $request->validate($this->rules(false));
+        if (array_key_exists('app_access', $data) && $data['app_access'] === null) {
+            $data['app_access'] = '';
+        }
+        if (array_key_exists('status', $data) && $data['status'] === null) {
+            unset($data['status']);
+        }
 
         $user->update($data);
         $this->syncCompanyStats($user->company_key);

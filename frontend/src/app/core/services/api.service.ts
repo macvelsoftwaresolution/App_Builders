@@ -57,6 +57,10 @@ export interface TenantUser {
 
 export interface PlatformUser extends TenantUser {
   company_name: string;
+  phone?: string;
+  role?: string;
+  department?: string;
+  notes?: string;
   created_at?: string;
 }
 
@@ -65,6 +69,59 @@ export interface PlatformUsersResponse {
   data: PlatformUser[];
   total: number;
   summary: { total: number; active: number; invited: number; companies: number };
+}
+
+export interface HelpBook {
+  id: number;
+  name: string;
+  company_key?: string;
+  printed_codes: number;
+  reserve_total: number;
+  reserve_available: number;
+  reserve_issued: number;
+}
+
+export interface ReserveCode {
+  id: number;
+  code: string;
+  status: 'Available' | 'Issued';
+  help_ticket_id?: string;
+  issued_at?: string;
+  created_at: string;
+}
+
+export interface HelpTicket {
+  id: string;
+  mapping_id: number;
+  book_name: string;
+  company_key?: string;
+  customer_name: string;
+  phone?: string;
+  email?: string;
+  issue_type: string;
+  damaged_code?: string;
+  description?: string;
+  status: 'Open' | 'Resolved' | 'Closed';
+  replacement_code?: string;
+  resolved_at?: string;
+  created_at: string;
+}
+
+export interface NewHelpTicket {
+  mapping_id: number | null;
+  customer_name: string;
+  phone: string;
+  email: string;
+  issue_type: string;
+  damaged_code: string;
+  description: string;
+  issue_now: boolean;
+}
+
+export interface HelpTicketsResponse {
+  success: boolean;
+  data: HelpTicket[];
+  summary: { open: number; resolved: number; total: number };
 }
 
 export interface PlatformProfile {
@@ -189,16 +246,58 @@ export class ApiService {
     return this.http.get<PlatformUsersResponse>(url);
   }
 
-  public createPlatformUser(payload: Partial<TenantUser>): Observable<{ success: boolean; data: TenantUser }> {
+  public getPlatformUser(id: string): Observable<{ success: boolean; data: PlatformUser }> {
+    return this.http.get<{ success: boolean; data: PlatformUser }>(`${this.baseUrl}/superadmin/users/${encodeURIComponent(id)}`);
+  }
+
+  /** Apps mapped to one company (sends only that company's key, not the active tenant). */
+  public getCompanyApps(companyKey: string): Observable<{ success: boolean; data: AppMapping[] }> {
+    const headers = new HttpHeaders({ 'X-Tenant-Key': companyKey });
+    return this.http.get<{ success: boolean; data: AppMapping[] }>(`${this.baseUrl}/superadmin/mappings`, { headers });
+  }
+
+  public createPlatformUser(payload: Partial<PlatformUser>): Observable<{ success: boolean; data: TenantUser }> {
     return this.http.post<{ success: boolean; data: TenantUser }>(`${this.baseUrl}/superadmin/users`, payload);
   }
 
-  public updatePlatformUser(id: string, payload: Partial<TenantUser>): Observable<{ success: boolean; data: TenantUser }> {
+  public updatePlatformUser(id: string, payload: Partial<PlatformUser>): Observable<{ success: boolean; data: TenantUser }> {
     return this.http.put<{ success: boolean; data: TenantUser }>(`${this.baseUrl}/superadmin/users/${id}`, payload);
   }
 
   public deletePlatformUser(id: string): Observable<{ success: boolean; message: string }> {
     return this.http.delete<{ success: boolean; message: string }>(`${this.baseUrl}/superadmin/users/${id}`);
+  }
+
+  // Contact Help (Super Admin): reserve codes & damaged-book requests
+  public getHelpBooks(): Observable<{ success: boolean; data: HelpBook[]; issueTypes: string[] }> {
+    return this.http.get<{ success: boolean; data: HelpBook[]; issueTypes: string[] }>(`${this.baseUrl}/superadmin/help/books`);
+  }
+
+  public getReserveCodes(bookId: number): Observable<{ success: boolean; data: ReserveCode[] }> {
+    return this.http.get<{ success: boolean; data: ReserveCode[] }>(`${this.baseUrl}/superadmin/help/books/${bookId}/reserve`);
+  }
+
+  public generateReserveCodes(bookId: number, count: number, prefix?: string): Observable<{ success: boolean; count: number; codes: string[] }> {
+    return this.http.post<{ success: boolean; count: number; codes: string[] }>(`${this.baseUrl}/superadmin/help/books/${bookId}/reserve`, { count, prefix: prefix || null });
+  }
+
+  public getHelpTickets(filters: { status?: string; search?: string } = {}): Observable<HelpTicketsResponse> {
+    const params: string[] = [];
+    if (filters.status) params.push(`status=${encodeURIComponent(filters.status)}`);
+    if (filters.search) params.push(`search=${encodeURIComponent(filters.search)}`);
+    return this.http.get<HelpTicketsResponse>(`${this.baseUrl}/superadmin/help/tickets${params.length ? '?' + params.join('&') : ''}`);
+  }
+
+  public createHelpTicket(payload: NewHelpTicket): Observable<{ success: boolean; data: HelpTicket; warning?: string }> {
+    return this.http.post<{ success: boolean; data: HelpTicket; warning?: string }>(`${this.baseUrl}/superadmin/help/tickets`, payload);
+  }
+
+  public issueReplacementCode(ticketId: string): Observable<{ success: boolean; data: HelpTicket }> {
+    return this.http.post<{ success: boolean; data: HelpTicket }>(`${this.baseUrl}/superadmin/help/tickets/${encodeURIComponent(ticketId)}/issue`, {});
+  }
+
+  public setHelpTicketStatus(ticketId: string, status: 'Open' | 'Closed'): Observable<{ success: boolean; data: HelpTicket }> {
+    return this.http.put<{ success: boolean; data: HelpTicket }>(`${this.baseUrl}/superadmin/help/tickets/${encodeURIComponent(ticketId)}`, { status });
   }
 
   // Profile (Super Admin)

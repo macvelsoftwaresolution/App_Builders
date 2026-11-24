@@ -1,15 +1,8 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { ApiService, Company, PlatformUser } from '../../core/services/api.service';
-
-interface UserForm {
-  company_key: string;
-  name: string;
-  email: string;
-  app_access: string;
-  status: string;
-}
 
 @Component({
   selector: 'app-superadmin-users',
@@ -27,16 +20,12 @@ export class SuperAdminUsersComponent implements OnInit {
   statusFilter = 'all';
   companyFilter = 'all';
 
-  isFormOpen = signal(false);
-  isSaving = signal(false);
-  editingId = signal<string | null>(null);
   errorMessage = signal('');
   successMessage = signal('');
-  form: UserForm = this.blankForm();
 
   private searchTimer?: ReturnType<typeof setTimeout>;
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, private router: Router) {}
 
   ngOnInit() {
     this.api.getCompanies().subscribe({
@@ -69,63 +58,17 @@ export class SuperAdminUsersComponent implements OnInit {
     this.searchTimer = setTimeout(() => this.loadUsers(), 300);
   }
 
-  openAddForm() {
-    this.form = this.blankForm();
-    if (this.companyFilter !== 'all') this.form.company_key = this.companyFilter;
-    this.editingId.set(null);
-    this.errorMessage.set('');
-    this.successMessage.set('');
-    this.isFormOpen.set(true);
+  openAddPage() {
+    const queryParams = this.companyFilter !== 'all' ? { company: this.companyFilter } : {};
+    this.router.navigate(['/superadmin/users/add'], { queryParams });
   }
 
-  openEditForm(user: PlatformUser) {
-    this.form = {
-      company_key: user.company_key,
-      name: user.name,
-      email: user.email,
-      app_access: user.app_access || '',
-      status: user.status
-    };
-    this.editingId.set(user.id);
-    this.errorMessage.set('');
-    this.successMessage.set('');
-    this.isFormOpen.set(true);
+  goToAddCompany() {
+    this.router.navigate(['/superadmin/tenants/add']);
   }
 
-  closeForm() {
-    this.isFormOpen.set(false);
-    this.editingId.set(null);
-  }
-
-  saveUser() {
-    if (!this.form.name.trim() || !this.form.email.trim() || (!this.editingId() && !this.form.company_key)) {
-      this.errorMessage.set('Company, name and email are required.');
-      return;
-    }
-
-    this.isSaving.set(true);
-    this.errorMessage.set('');
-    const id = this.editingId();
-    const request$ = id
-      ? this.api.updatePlatformUser(id, {
-          name: this.form.name, email: this.form.email,
-          app_access: this.form.app_access, status: this.form.status
-        })
-      : this.api.createPlatformUser(this.form);
-
-    request$.subscribe({
-      next: () => {
-        this.isSaving.set(false);
-        this.isFormOpen.set(false);
-        this.successMessage.set(id ? 'User updated.' : 'User added.');
-        this.editingId.set(null);
-        this.loadUsers();
-      },
-      error: (err) => {
-        this.isSaving.set(false);
-        this.errorMessage.set(err?.error?.message || err?.error?.error || 'Could not save user.');
-      }
-    });
+  openEditPage(user: PlatformUser) {
+    this.router.navigate(['/superadmin/users/edit', user.id]);
   }
 
   deleteUser(user: PlatformUser) {
@@ -147,9 +90,5 @@ export class SuperAdminUsersComponent implements OnInit {
     if (status === 'Active') return 'badge-green';
     if (status === 'Suspended') return 'badge-red';
     return 'badge-yellow';
-  }
-
-  private blankForm(): UserForm {
-    return { company_key: '', name: '', email: '', app_access: '', status: 'Active' };
   }
 }

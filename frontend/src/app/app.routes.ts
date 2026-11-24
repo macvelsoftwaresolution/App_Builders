@@ -8,6 +8,8 @@ import { SuperAdminPropertyComponent } from './superadmin/property/property.comp
 import { SuperAdminMappingFormComponent } from './superadmin/property/mapping-form.component';
 import { SuperAdminProfileComponent } from './superadmin/profile/profile.component';
 import { SuperAdminUsersComponent } from './superadmin/users/users.component';
+import { SuperAdminUserFormComponent } from './superadmin/users/user-form.component';
+import { SuperAdminHelpComponent } from './superadmin/help/help.component';
 import { superAdminAuthGuard } from './core/guards/auth.guard';
 
 import { AdminLayoutComponent } from './admin/layout/layout.component';
@@ -32,7 +34,10 @@ export const routes: Routes = [
       { path: 'property/add', component: SuperAdminMappingFormComponent },
       { path: 'property/edit/:id', component: SuperAdminMappingFormComponent },
       { path: 'profile', component: SuperAdminProfileComponent },
-      { path: 'users', component: SuperAdminUsersComponent }
+      { path: 'users', component: SuperAdminUsersComponent },
+      { path: 'users/add', component: SuperAdminUserFormComponent },
+      { path: 'users/edit/:id', component: SuperAdminUserFormComponent },
+      { path: 'help', component: SuperAdminHelpComponent }
     ]
   },
   {

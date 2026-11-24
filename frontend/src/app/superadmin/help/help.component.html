@@ -1,0 +1,312 @@
+<div class="content-body">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+    <div class="page-title-group">
+      <div class="org-kicker">Customer Support</div>
+      <h1 class="page-title">Contact Help</h1>
+      <p class="page-subtitle">Handle damaged books and unreadable scratch codes by issuing a spare code from the reserve.</p>
+    </div>
+    <button class="btn btn-primary" (click)="tab.set('requests'); openForm()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      New help request
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  <div *ngIf="successMessage()" class="help-alert help-alert-ok">
+    <span>{{ successMessage() }}</span>
+    <span (click)="successMessage.set('')" class="help-alert-x">&times;</span>
+  </div>
+  <div *ngIf="errorMessage()" class="help-alert help-alert-err">
+    <span>{{ errorMessage() }}</span>
+    <span (click)="errorMessage.set('')" class="help-alert-x">&times;</span>
+  </div>
+
+  <!-- Just-issued code -->
+  <div *ngIf="lastIssued() as t" class="issued-card">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+      <div>
+        <div style="font-size: 12px; font-weight: 600; color: #065f46;">New code for {{ t.customer_name }} &middot; {{ t.book_name }} &middot; {{ t.id }}</div>
+        <div class="issued-code">{{ t.replacement_code }}</div>
+      </div>
+      <button class="btn btn-secondary btn-sm" (click)="lastIssued.set(null)">&times; Dismiss</button>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
+      <button class="btn btn-primary btn-sm" (click)="copy(t.replacement_code!)">Copy code</button>
+      <button class="btn btn-secondary btn-sm" (click)="copy(customerMessage(t))">Copy message for customer</button>
+    </div>
+  </div>
+
+  <!-- KPI cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Open requests</div>
+      <div class="stat-value">{{ summary().open }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Codes replaced</div>
+      <div class="stat-value">{{ summary().resolved }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Spare codes available</div>
+      <div class="stat-value">{{ totalAvailable() }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Books low on spares</div>
+      <div class="stat-value" [style.color]="lowStockBooks().length ? '#b45309' : null">{{ lowStockBooks().length }}</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="help-tabs" role="tablist">
+    <button role="tab" class="help-tab" [class.help-tab-on]="tab() === 'requests'" [attr.aria-selected]="tab() === 'requests'" (click)="tab.set('requests')">
+      Help requests <span class="help-tab-count">{{ summary().total }}</span>
+    </button>
+    <button role="tab" class="help-tab" [class.help-tab-on]="tab() === 'reserve'" [attr.aria-selected]="tab() === 'reserve'" (click)="tab.set('reserve')">
+      Reserve codes <span class="help-tab-count">{{ totalAvailable() }}</span>
+    </button>
+  </div>
+
+  <!-- ===================== HELP REQUESTS ===================== -->
+  <ng-container *ngIf="tab() === 'requests'">
+
+    <!-- New request form -->
+    <div *ngIf="isFormOpen()" class="form-panel" style="border: 2px solid var(--primary-border); box-shadow: var(--shadow-md);">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-light);">
+        <div>
+          <h2 style="font-size: 17px; font-weight: 700; color: var(--text-primary);">New help request</h2>
+          <p style="font-size: 12px; color: var(--text-muted);">Record the customer's problem and send them a replacement scratch code.</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" (click)="isFormOpen.set(false)">&times; Close</button>
+      </div>
+
+      <div *ngIf="formError()" class="help-alert help-alert-err" style="margin-bottom: 16px;">{{ formError() }}</div>
+
+      <form (ngSubmit)="saveTicket()" novalidate>
+        <h3 class="user-form-section">Book &amp; problem</h3>
+        <div class="form-grid" style="margin-bottom: 24px;">
+          <div class="form-group">
+            <label class="form-label">Book *</label>
+            <select [(ngModel)]="form.mapping_id" name="mapping_id" class="form-select">
+              <option [ngValue]="null" disabled>Select the book</option>
+              <option *ngFor="let b of books()" [ngValue]="b.id">{{ b.name }} ({{ b.reserve_available }} spare)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Problem *</label>
+            <select [(ngModel)]="form.issue_type" name="issue_type" class="form-select">
+              <option *ngFor="let t of issueTypes()" [value]="t">{{ t }}</option>
+            </select>
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Code printed in the damaged book (if readable)</label>
+            <input type="text" [(ngModel)]="form.damaged_code" name="damaged_code" class="form-input" placeholder="e.g. SELVACOMPANY-APP1-AB12 (leave blank if unreadable)">
+          </div>
+        </div>
+
+        <h3 class="user-form-section">Customer</h3>
+        <div class="form-grid" style="margin-bottom: 24px;">
+          <div class="form-group col-full">
+            <label class="form-label">Customer name *</label>
+            <input type="text" [(ngModel)]="form.customer_name" name="customer_name" class="form-input" placeholder="e.g. Ravi Kumar">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input type="tel" [(ngModel)]="form.phone" name="phone" class="form-input" placeholder="e.g. +91 98765 43210">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" [(ngModel)]="form.email" name="email" class="form-input" placeholder="e.g. ravi@example.com">
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Details</label>
+            <textarea [(ngModel)]="form.description" name="description" class="form-input" rows="3" style="resize: vertical;"
+                      placeholder="e.g. Scratch panel torn, last 4 characters missing. Bought from Chennai book fair."></textarea>
+          </div>
+        </div>
+
+        <label class="issue-now">
+          <input type="checkbox" [(ngModel)]="form.issue_now" name="issue_now">
+          <span>
+            <strong>Issue a replacement code now</strong>
+            <span *ngIf="bookStock(form.mapping_id) as b" style="display: block; font-size: 12px; color: var(--text-muted);">
+              {{ b.reserve_available > 0 ? b.reserve_available + ' spare codes left for ' + b.name : 'No spare codes for ' + b.name + ' yet. Generate some in the Reserve codes tab.' }}
+            </span>
+          </span>
+        </label>
+
+        <div class="form-actions" style="margin-top: 24px;">
+          <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+            {{ isSaving() ? 'Saving...' : (form.issue_now ? 'Save & issue code' : 'Save request') }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="isFormOpen.set(false)">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="table-container">
+      <div class="table-header-bar">
+        <div>
+          <div class="table-title">Help requests</div>
+          <div class="table-subtitle">Damaged books and code problems reported by customers</div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <input type="text" [(ngModel)]="searchQuery" (ngModelChange)="onSearchChange()" class="form-input"
+                 placeholder="Search name, phone, code, TKT..." style="width: 230px; font-size: 12px; padding: 6px 10px;">
+          <select [(ngModel)]="statusFilter" (ngModelChange)="loadTickets()" class="form-select" style="width: 140px; font-size: 12px; padding: 6px 10px;">
+            <option value="all">All statuses</option>
+            <option value="Open">Open</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Closed">Closed</option>
+          </select>
+        </div>
+      </div>
+
+      <div *ngIf="isLoading()" style="padding: 40px; text-align: center; font-size: 13px; color: var(--text-muted);">Loading...</div>
+
+      <div *ngIf="!isLoading() && tickets().length === 0" class="empty-state">
+        <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <div class="empty-title">{{ summary().total === 0 ? 'No help requests yet' : 'No requests match your filters' }}</div>
+        <p class="empty-desc">When a customer reports a damaged book, click "New help request" to send them a replacement code.</p>
+      </div>
+
+      <div *ngIf="!isLoading() && tickets().length > 0" style="overflow-x: auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Request</th>
+              <th>Customer</th>
+              <th>Book &amp; problem</th>
+              <th>Replacement code</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let t of tickets()">
+              <td>
+                <div class="table-user-name">{{ t.id }}</div>
+                <div class="table-user-id">{{ t.created_at | date: 'd MMM y, h:mm a' }}</div>
+              </td>
+              <td>
+                <div class="table-user-name">{{ t.customer_name }}</div>
+                <div class="table-user-id">{{ t.phone }}<span *ngIf="t.phone && t.email"> · </span>{{ t.email }}</div>
+              </td>
+              <td>
+                <div>{{ t.book_name }}</div>
+                <div class="table-user-id">{{ t.issue_type }}<span *ngIf="t.damaged_code"> · old: {{ t.damaged_code }}</span></div>
+              </td>
+              <td>
+                <span *ngIf="t.replacement_code; else noCode" class="code-chip" (click)="copy(t.replacement_code)" title="Click to copy">{{ t.replacement_code }}</span>
+                <ng-template #noCode><span style="color: var(--text-muted);">—</span></ng-template>
+              </td>
+              <td><span class="badge" [ngClass]="statusBadge(t.status)">{{ t.status }}</span></td>
+              <td>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button *ngIf="t.status === 'Open'" class="btn btn-primary btn-sm" [disabled]="busyTicketId() === t.id" (click)="issueCode(t)">
+                    {{ busyTicketId() === t.id ? 'Issuing...' : 'Issue code' }}
+                  </button>
+                  <button *ngIf="t.status === 'Open'" class="btn btn-secondary btn-sm" [disabled]="busyTicketId() === t.id" (click)="setStatus(t, 'Closed')">Close</button>
+                  <button *ngIf="t.status === 'Closed'" class="btn btn-secondary btn-sm" [disabled]="busyTicketId() === t.id" (click)="setStatus(t, 'Open')">Reopen</button>
+                  <button *ngIf="t.replacement_code" class="btn btn-secondary btn-sm" (click)="copy(customerMessage(t))">Copy message</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ===================== RESERVE CODES ===================== -->
+  <ng-container *ngIf="tab() === 'reserve'">
+    <div class="help-explainer">
+      <strong>How reserve codes work:</strong> if you print 500 books with 500 scratch codes, generate about 100 extra codes per book here.
+      They stay unused until a customer reports a damaged book; then one is issued from the Help requests tab and becomes a working code for that book.
+    </div>
+
+    <div class="table-container">
+      <div class="table-header-bar">
+        <div>
+          <div class="table-title">Spare codes per book</div>
+          <div class="table-subtitle">Books with fewer than {{ lowStock }} spare codes are marked low</div>
+        </div>
+      </div>
+
+      <div *ngIf="books().length === 0" class="empty-state">
+        <div class="empty-title">No books yet</div>
+        <p class="empty-desc">Add books under Property &amp; Mapping first.</p>
+      </div>
+
+      <div *ngIf="books().length > 0" style="overflow-x: auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Book</th>
+              <th>Printed codes</th>
+              <th>Spare available</th>
+              <th>Spare used</th>
+              <th>Generate extra</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngFor="let b of books()">
+              <tr>
+                <td>
+                  <div class="table-user-name">{{ b.name }}</div>
+                  <div class="table-user-id">#{{ b.id }}<span *ngIf="b.company_key"> · {{ b.company_key }}</span></div>
+                </td>
+                <td>{{ b.printed_codes }}</td>
+                <td>
+                  <span class="badge" [ngClass]="b.reserve_available >= lowStock ? 'badge-green' : (b.reserve_available > 0 ? 'badge-yellow' : 'badge-red')">
+                    {{ b.reserve_available }}{{ b.reserve_available < lowStock ? ' · low' : '' }}
+                  </span>
+                </td>
+                <td>{{ b.reserve_issued }}</td>
+                <td>
+                  <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="number" min="1" max="1000" [(ngModel)]="generateCount[b.id]" [name]="'count' + b.id"
+                           class="form-input" style="width: 84px; font-size: 12px; padding: 6px 8px;" [attr.aria-label]="'Number of codes for ' + b.name">
+                    <button class="btn btn-primary btn-sm" [disabled]="generatingId() === b.id" (click)="generate(b)">
+                      {{ generatingId() === b.id ? 'Generating...' : 'Generate' }}
+                    </button>
+                  </div>
+                </td>
+                <td>
+                  <button class="btn btn-secondary btn-sm" [disabled]="b.reserve_total === 0" (click)="toggleCodes(b)">
+                    {{ openCodesFor() === b.id ? 'Hide codes' : 'View codes' }}
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="openCodesFor() === b.id">
+                <td colspan="6" style="background: var(--bg-page);">
+                  <div *ngIf="codesLoading()" style="font-size: 12px; color: var(--text-muted);">Loading codes...</div>
+                  <ng-container *ngIf="!codesLoading()">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                      <span style="font-size: 12px; color: var(--text-muted);">{{ codes().length }} codes</span>
+                      <button class="btn btn-secondary btn-sm" (click)="downloadCsv(b)">Download CSV</button>
+                    </div>
+                    <div class="code-grid">
+                      <div *ngFor="let c of codes()" class="code-cell" [class.code-cell-used]="c.status === 'Issued'"
+                           [title]="c.status === 'Issued' ? 'Issued for ' + c.help_ticket_id : 'Available'">
+                        <span>{{ c.code }}</span>
+                        <span class="code-cell-tag">{{ c.status === 'Issued' ? c.help_ticket_id : 'spare' }}</span>
+                      </div>
+                    </div>
+                  </ng-container>
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </ng-container>
+</div>
