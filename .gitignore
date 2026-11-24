@@ -1,0 +1,30 @@
+# Root Git Ignore for Macvel App_Builders
+
+# Dependencies
+**/node_modules/
+**/vendor/
+
+# Angular Build & Cache
+frontend/.angular/
+frontend/dist/
+
+# Laravel Storage & Cache
+backend/.env
+backend/.env.backup
+backend/.env.production
+backend/storage/*.key
+backend/storage/logs/*.log
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/bootstrap/cache/*
+
+# SQLite Database
+*.sqlite
+*.sqlite-journal
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

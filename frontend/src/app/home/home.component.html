@@ -1,0 +1,47 @@
+<div style="min-height: 100vh; background: #0f172a; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px;">
+  <div style="text-align: center; margin-bottom: 36px;">
+    <div style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; background: #2563eb; border-radius: 14px; color: white; font-size: 28px; font-weight: 800; margin-bottom: 16px;">
+      M
+    </div>
+    <h1 style="color: white; font-size: 32px; font-weight: 800; letter-spacing: -0.02em;">Macvel Enterprise Platform</h1>
+    <p style="color: #94a3b8; font-size: 15px; margin-top: 6px;">Powered by Angular 22 & Laravel 13 (PHP 8.5) REST Backend</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; width: 100%; max-width: 860px;">
+    <!-- Card 1: Super Admin Portal -->
+    <div style="background: white; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);">
+      <div>
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+          <span style="background: #eff6ff; color: #2563eb; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;">PLATFORM GOVERNANCE</span>
+        </div>
+        <h2 style="font-size: 20px; font-weight: 700; color: #0f172a;">Super Admin Portal</h2>
+        <p style="font-size: 13px; color: #64748b; margin-top: 6px; line-height: 1.5;">
+          Tenant company registration, application & property mapping, QR code generation, dynamic scratch code batching, and system settings.
+        </p>
+      </div>
+      <div style="margin-top: 24px;">
+        <a routerLink="/superadmin/login" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 14px;">
+          Open Super Admin Gate &rarr;
+        </a>
+      </div>
+    </div>
+
+    <!-- Card 2: Company Admin Portal -->
+    <div style="background: white; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);">
+      <div>
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+          <span style="background: #ecfdf5; color: #059669; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;">TENANT WORKSPACE</span>
+        </div>
+        <h2 style="font-size: 20px; font-weight: 700; color: #0f172a;">Company Admin Portal</h2>
+        <p style="font-size: 13px; color: #64748b; margin-top: 6px; line-height: 1.5;">
+          Tenant dashboard with KPI cards, application launch links (Eluthukkal, Alphabets, 3d image), Content Editable toggles, user management, and workspace profile.
+        </p>
+      </div>
+      <div style="margin-top: 24px;">
+        <a routerLink="/admin/dashboard" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 14px; background: #059669;">
+          Open Company Admin Portal &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

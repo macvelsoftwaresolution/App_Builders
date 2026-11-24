@@ -1,0 +1,152 @@
+<div class="content-body">
+  <!-- Header Matching Screenshot 2 -->
+  <div class="page-title-group">
+    <div class="org-kicker">Acme Technologies</div>
+    <h1 class="page-title">User Details</h1>
+    <p class="page-subtitle">View user details and manage access to your workspace.</p>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total users</div>
+      <div class="stat-value">{{ totalUsers() }}</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Active users</div>
+      <div class="stat-value">{{ activeUsers() }}</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Applications</div>
+      <div class="stat-value">{{ applicationsCount() < 10 ? '0' + applicationsCount() : applicationsCount() }}</div>
+    </div>
+  </div>
+
+  <!-- Table Container Matching Screenshot 2 -->
+  <div class="table-container">
+    <div class="table-header-bar">
+      <div>
+        <div class="table-title">All users</div>
+        <div class="table-subtitle">View additional details, manage access or delete a user.</div>
+      </div>
+
+      <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+        <input type="text" [(ngModel)]="searchQuery" (ngModelChange)="onSearchChange()" class="form-input" placeholder="Search users..." style="width: 220px; font-size: 13px;">
+
+        <select [(ngModel)]="statusFilter" (ngModelChange)="onStatusChange()" class="form-select" style="width: 140px; font-size: 13px;">
+          <option value="all">All statuses</option>
+          <option value="active">Active</option>
+          <option value="invited">Invited</option>
+        </select>
+
+        <button class="btn btn-primary" (click)="isAddModalOpen.set(true)">
+          + Add user
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Add User Modal / Box -->
+    <div *ngIf="isAddModalOpen()" style="padding: 18px 20px; background: #eff6ff; border-bottom: 1px solid #bfdbfe;">
+      <h3 style="font-size: 14px; font-weight: 700; color: #1e40af; margin-bottom: 12px;">Add New Workspace User</h3>
+      <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 160px;">
+          <label class="form-label">Full Name</label>
+          <input type="text" [(ngModel)]="newUser.name" class="form-input" placeholder="e.g. Anand Kumar">
+        </div>
+        <div style="flex: 1; min-width: 200px;">
+          <label class="form-label">Email Address</label>
+          <input type="email" [(ngModel)]="newUser.email" class="form-input" placeholder="anand@acme.com">
+        </div>
+        <div style="width: 160px;">
+          <label class="form-label">App Access</label>
+          <input type="text" [(ngModel)]="newUser.app_access" class="form-input" placeholder="App 1, App 2">
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-primary" (click)="saveNewUser()">Save User</button>
+          <button class="btn btn-secondary" (click)="isAddModalOpen.set(false)">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Name / User ID</th>
+          <th>Email address</th>
+          <th>App access</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let u of users()" (click)="viewUser(u)" style="cursor: pointer;" [style.background]="selectedUser()?.id === u.id ? '#f8fafc' : 'white'">
+          <td>
+            <div class="table-user-name">{{ u.name }}</div>
+            <div class="table-user-id">{{ u.id }}</div>
+          </td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.app_access }}</td>
+          <td>
+            <span class="badge" [ngClass]="u.status === 'Active' ? 'badge-green' : 'badge-yellow'">
+              {{ u.status }}
+            </span>
+          </td>
+          <td>
+            <div style="display: flex; gap: 12px;">
+              <span (click)="viewUser(u)" style="color: var(--primary); font-size: 13px; font-weight: 600;">View</span>
+              <span (click)="deleteUser(u.id, $event)" style="color: #ef4444; font-size: 13px; font-weight: 600;">Delete</span>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-top: 1px solid var(--border-light); font-size: 12px; color: var(--text-muted);">
+      <div>Showing 1–{{ users().length }} of {{ totalUsers() }} users</div>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn btn-secondary btn-sm" disabled>Previous</button>
+        <button class="btn btn-secondary btn-sm">Next &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detailed User Drawer Matching Bottom of Screenshot 2 -->
+  <div *ngIf="selectedUser()" class="form-panel" style="border: 1px solid var(--border-color); border-radius: 12px; padding: 24px; margin-top: 24px;">
+    <h3 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 2px;">
+      User details &middot; {{ selectedUser()?.name }}
+    </h3>
+    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 24px;">
+      Account information and assigned applications
+    </p>
+
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 24px; align-items: center;">
+      <div>
+        <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">User ID</div>
+        <div style="font-size: 14px; font-weight: 700; color: var(--text-primary); margin-top: 4px;">{{ selectedUser()?.id }}</div>
+      </div>
+
+      <div>
+        <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Email address</div>
+        <div style="font-size: 14px; color: var(--text-primary); margin-top: 4px;">{{ selectedUser()?.email }}</div>
+      </div>
+
+      <div>
+        <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Account status</div>
+        <div style="font-size: 14px; font-weight: 600; color: #15803d; margin-top: 4px;">{{ selectedUser()?.status }}</div>
+      </div>
+
+      <div>
+        <button class="btn btn-secondary">Manage access</button>
+      </div>
+    </div>
+
+    <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-light);">
+      <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Application access</div>
+      <div style="font-size: 13px; font-weight: 600; color: var(--primary); margin-top: 4px;">
+        {{ selectedUser()?.app_access }}
+      </div>
+    </div>
+  </div>
+</div>

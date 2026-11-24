@@ -1,0 +1,86 @@
+<div class="content-body">
+  <!-- Header Matching Screenshot 3 -->
+  <div class="page-title-group">
+    <div class="org-kicker">{{ profile.organization }}</div>
+    <h1 class="page-title">Profile</h1>
+    <p class="page-subtitle">Manage your admin account and login details securely.</p>
+  </div>
+
+  <div *ngIf="successMsg()" style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 12px 16px; border-radius: 8px; font-size: 13px; max-width: 720px;">
+    {{ successMsg() }}
+  </div>
+
+  <!-- Card 1: Profile information Matching Screenshot 3 -->
+  <div class="form-panel" style="max-width: 720px;">
+    <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">
+      Profile information
+    </h2>
+    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 24px;">
+      Keep your admin contact details up to date.
+    </p>
+
+    <form (ngSubmit)="saveChanges()">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Display name</label>
+          <input type="text" [(ngModel)]="profile.displayName" name="displayName" class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email address</label>
+          <input type="email" [(ngModel)]="profile.email" name="email" class="form-input">
+        </div>
+
+        <div class="form-group col-full">
+          <label class="form-label">Organization</label>
+          <input type="text" [value]="profile.organization" readonly class="form-input" style="background: #f8fafc;">
+          <p style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+            Your organization is managed by your workspace administrator.
+          </p>
+        </div>
+      </div>
+
+      <div class="form-actions" style="justify-content: flex-end;">
+        <button type="button" class="btn btn-secondary">Cancel</button>
+        <button type="submit" [disabled]="isSaving()" class="btn btn-primary">
+          <span *ngIf="isSaving()">Saving...</span>
+          <span *ngIf="!isSaving()">Save changes</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Card 2: Login & security Matching Screenshot 3 -->
+  <div class="form-panel" style="max-width: 720px; margin-top: 24px;">
+    <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">
+      Login & security
+    </h2>
+    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 24px;">
+      Manage your password and account access.
+    </p>
+
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+      <!-- Password row -->
+      <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--border-light);">
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Password</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Your account is secured with a password.</div>
+        </div>
+        <button class="btn btn-secondary" (click)="changePassword()">Change password</button>
+      </div>
+
+      <!-- Forgot password row -->
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Forgot your password?</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Send a password reset link to {{ profile.email }}.</div>
+        </div>
+        <button class="btn btn-secondary" (click)="sendResetLink()">Send reset link</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="font-size: 11px; color: var(--text-muted); margin-top: 16px;">
+    Changes apply to your admin account only.
+  </div>
+</div>

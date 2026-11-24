@@ -1,0 +1,44 @@
+<div style="min-height: 100vh; background: #0f172a; display: flex; align-items: center; justify-content: center; padding: 24px;">
+  <div style="background: white; border-radius: 16px; padding: 36px 32px; width: 100%; max-width: 440px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px;">
+      <div class="brand-logo-icon">M</div>
+      <div>
+        <div style="font-size: 18px; font-weight: 700; color: #0f172a;">Macvel Super Admin</div>
+        <div style="font-size: 12px; color: #64748b;">Enterprise Multi-tenant Platform</div>
+      </div>
+    </div>
+
+    <div style="margin-bottom: 20px;">
+      <h2 style="font-size: 20px; font-weight: 700; color: #0f172a;">Sign in to your account</h2>
+      <p style="font-size: 13px; color: #64748b; margin-top: 4px;">Enter your platform administrator credentials</p>
+    </div>
+
+    <div *ngIf="errorMessage()" style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px;">
+      {{ errorMessage() }}
+    </div>
+
+    <form (ngSubmit)="login()" style="display: flex; flex-direction: column; gap: 16px;">
+      <div>
+        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">Email address</label>
+        <input type="email" name="email" [(ngModel)]="email" class="form-input" placeholder="superadmin@nexora.app" required style="font-size: 14px; padding: 10px 12px;">
+      </div>
+
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <label style="font-size: 12px; font-weight: 600; color: #475569;">Password</label>
+          <span style="font-size: 11px; color: #2563eb; cursor: pointer;">Default: admin123</span>
+        </div>
+        <input type="password" name="password" [(ngModel)]="password" class="form-input" placeholder="••••••••" required style="font-size: 14px; padding: 10px 12px;">
+      </div>
+
+      <button type="submit" [disabled]="isLoading()" class="btn btn-primary" style="width: 100%; padding: 11px; font-size: 14px; margin-top: 8px;">
+        <span *ngIf="isLoading()">Signing in...</span>
+        <span *ngIf="!isLoading()">Sign in as Super Admin &rarr;</span>
+      </button>
+    </form>
+
+    <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #64748b;">
+      Looking for Company Admin Portal? <a href="/admin/dashboard" style="color: #2563eb; text-decoration: none; font-weight: 600;">Go to Admin Portal &rarr;</a>
+    </div>
+  </div>
+</div>

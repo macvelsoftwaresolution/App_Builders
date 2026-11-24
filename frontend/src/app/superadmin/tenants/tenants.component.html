@@ -1,0 +1,159 @@
+<div class="content-body">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+    <div class="page-title-group">
+      <div class="org-kicker">Multi-tenant Directory</div>
+      <h1 class="page-title">Tenant Management</h1>
+      <p class="page-subtitle">Configure organizations, domains, applications and administrator access.</p>
+    </div>
+    <button class="btn btn-primary" (click)="openAddCompanyForm()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      + Add company
+    </button>
+  </div>
+
+  <!-- Success / Error Alerts -->
+  <div *ngIf="successMessage()" style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 12px 16px; border-radius: 8px; font-size: 13px; display: flex; justify-content: space-between;">
+    <span>{{ successMessage() }}</span>
+    <span (click)="successMessage.set('')" style="cursor: pointer; font-weight: 600;">&times;</span>
+  </div>
+
+  <!-- Add / Edit Company Drawer / Form (Revealed on click) -->
+  <div *ngIf="isFormOpen()" class="form-panel" style="border: 2px solid var(--primary-border); box-shadow: var(--shadow-md);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-light);">
+      <div>
+        <h2 style="font-size: 17px; font-weight: 700; color: var(--text-primary);">
+          {{ selectedCompany ? 'Edit ' + selectedCompany.name : 'New Tenant Registration' }}
+        </h2>
+        <p style="font-size: 12px; color: var(--text-muted);">
+          {{ selectedCompany ? 'Update tenant details and applications' : 'Enter company information to create a new workspace' }}
+        </p>
+      </div>
+      <button class="btn btn-secondary btn-sm" (click)="closeForm()">&times; Close</button>
+    </div>
+
+    <div *ngIf="errorMessage()" style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;">
+      {{ errorMessage() }}
+    </div>
+
+    <form (ngSubmit)="saveCompany()">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Company Name *</label>
+          <input type="text" [(ngModel)]="newCompany.name" name="name" class="form-input" placeholder="e.g. Acme Technologies" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Company domain</label>
+          <input type="text" [(ngModel)]="newCompany.domain" name="domain" class="form-input" placeholder="e.g. acme.com or acme.nexora.app">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Contact email</label>
+          <input type="email" [(ngModel)]="newCompany.email" name="email" class="form-input" placeholder="e.g. admin@acme.com">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Contact number</label>
+          <input type="text" [(ngModel)]="newCompany.phone" name="phone" class="form-input" placeholder="e.g. +91 44 5550 0100">
+        </div>
+
+        <div class="form-group col-full">
+          <label class="form-label">Location</label>
+          <input type="text" [(ngModel)]="newCompany.location" name="location" class="form-input" placeholder="e.g. Chennai, Tamil Nadu, India">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Assigned applications</label>
+          <input type="text" [(ngModel)]="newCompany.apps" name="apps" class="form-input" placeholder="Eluthukkal app, Alphabets app, 3d image">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Company administrator</label>
+          <input type="text" [(ngModel)]="newCompany.admin" name="admin" class="form-input" placeholder="e.g. Priya Kumar">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" [disabled]="isSaving()" class="btn btn-primary">
+          <span *ngIf="isSaving()">Saving...</span>
+          <span *ngIf="!isSaving()">Save company details</span>
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="closeForm()">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Companies Table or Empty State -->
+  <div class="table-container">
+    <div class="table-header-bar">
+      <div>
+        <div class="table-title">Registered Companies</div>
+        <div class="table-subtitle">{{ companies().length }} tenant workspaces registered on platform</div>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: center;">
+        <input type="text" [(ngModel)]="searchQuery" class="form-input" placeholder="Filter companies..." style="width: 220px; font-size: 12px; padding: 6px 10px;">
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="companies().length === 0 && !isLoading()" class="empty-state">
+      <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+        <polyline points="7 3 7 8 15 8"></polyline>
+      </svg>
+      <div class="empty-title">No companies registered yet</div>
+      <p class="empty-desc">Click '+ Add company' above to onboard your first tenant organization. Enter company details to start.</p>
+      <button class="btn btn-primary" (click)="openAddCompanyForm()">+ Add company</button>
+    </div>
+
+    <!-- Table of Companies -->
+    <table *ngIf="companies().length > 0" class="data-table">
+      <thead>
+        <tr>
+          <th>Company / ID</th>
+          <th>Domain & Email</th>
+          <th>Location</th>
+          <th>Assigned Apps</th>
+          <th>Admin</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let comp of filteredCompanies">
+          <td>
+            <div class="table-user-name">{{ comp.name }}</div>
+            <div class="table-user-id">{{ comp.id }} · {{ comp.key }}</div>
+          </td>
+          <td>
+            <div>{{ comp.domain || 'No domain' }}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">{{ comp.email || 'No email' }}</div>
+          </td>
+          <td>{{ comp.location || '—' }}</td>
+          <td>
+            <span style="font-size: 12px; color: var(--text-secondary);">{{ comp.apps }}</span>
+          </td>
+          <td>{{ comp.admin || '—' }}</td>
+          <td>
+            <span class="badge badge-green">{{ comp.approval || 'Approved' }}</span>
+          </td>
+          <td>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button class="btn btn-secondary btn-sm" (click)="openTenantPortal(comp)" style="color: var(--primary);">
+                Open Tenant Portal &rarr;
+              </button>
+              <button class="btn btn-secondary btn-sm" (click)="editCompany(comp)">Edit</button>
+              <button class="btn btn-secondary btn-sm" (click)="deleteCompany(comp.key, $event)" style="color: #ef4444;">
+                Delete
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,214 @@
+<div class="content-body">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+    <div class="page-title-group">
+      <div class="org-kicker">Super Admin / Property</div>
+      <h1 class="page-title">Property & application mapping</h1>
+      <p class="page-subtitle">Connect each application button to the right app link for each company.</p>
+    </div>
+    <!-- + Add mapping button: Clicking this reveals the mapping details form below! -->
+    <button class="btn btn-primary" (click)="openAddMapping()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      + Add mapping
+    </button>
+  </div>
+
+  <!-- Tenant selector bar -->
+  <div style="background: white; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between;">
+    <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">
+      Select Workspace Tenant:
+    </div>
+    <select [ngModel]="selectedTenantKey()" (ngModelChange)="onTenantChange($event)" class="form-select" style="width: 280px; font-weight: 500;">
+      <option value="">Default Platform Apps</option>
+      <option *ngFor="let c of companies()" [value]="c.key">{{ c.name }} ({{ c.id }})</option>
+    </select>
+  </div>
+
+  <!-- Application Mapping Table -->
+  <div class="table-container">
+    <div class="table-header-bar">
+      <div>
+        <div class="table-title">Application Mapping</div>
+        <div class="table-subtitle">All Application Buttons & Destination URLs</div>
+      </div>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Application button</th>
+          <th>Application link</th>
+          <th>Language</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of mappings()">
+          <td>
+            <div style="font-weight: 600; color: var(--text-primary);">{{ item.name }}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Button {{ item.num }}</div>
+          </td>
+          <td>
+            <span *ngIf="item.app_link" style="font-family: monospace; font-size: 12px; color: #2563eb;">
+              {{ item.app_link }}
+            </span>
+            <span *ngIf="!item.app_link" style="color: var(--text-placeholder); font-size: 12px;">
+              Not configured yet
+            </span>
+          </td>
+          <td>{{ item.language || 'English' }}</td>
+          <td>
+            <span class="badge" [ngClass]="item.status === 'Published' ? 'badge-green' : 'badge-yellow'">
+              {{ item.status }}
+            </span>
+          </td>
+          <td>
+            <!-- Clicking Edit reveals the details section below! -->
+            <button class="btn btn-secondary btn-sm" (click)="openEditMapping(item)">
+              Edit &rarr;
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- EDIT / ADD MAPPING SECTION (Hidden by default; shown on click) -->
+  <!-- ============================================================== -->
+  <div *ngIf="isEditMappingOpen()" class="form-panel" style="border: 2px solid var(--primary-border); box-shadow: var(--shadow-md);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 14px; border-bottom: 1px solid var(--border-light);">
+      <div>
+        <h2 style="font-size: 18px; font-weight: 700; color: var(--text-primary);">
+          Edit mapping · {{ editModel.name }}
+        </h2>
+        <p style="font-size: 12px; color: var(--text-muted);">
+          Set the destination, content, QR code, and scratch codes of the application button.
+        </p>
+      </div>
+      <button class="btn btn-secondary btn-sm" (click)="closeEditMapping()">&times; Close</button>
+    </div>
+
+    <div *ngIf="successMsg()" style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;">
+      {{ successMsg() }}
+    </div>
+    <div *ngIf="errorMsg()" style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;">
+      {{ errorMsg() }}
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 340px; gap: 28px;">
+      <!-- Left Column: Form Inputs -->
+      <form (ngSubmit)="saveMapping()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Application</label>
+            <input type="text" [(ngModel)]="editModel.name" name="name" class="form-input">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Tenant Company</label>
+            <input type="text" [value]="selectedTenantKey() || 'Default Workspace'" readonly class="form-input" style="background: #f8fafc;">
+          </div>
+
+          <div class="form-group col-full">
+            <label class="form-label">Application link</label>
+            <input type="url" [(ngModel)]="editModel.app_link" name="app_link" class="form-input" placeholder="https://example.com/app">
+          </div>
+
+          <div class="form-group col-full">
+            <label class="form-label">Admin page link</label>
+            <input type="url" [(ngModel)]="editModel.admin_link" name="admin_link" class="form-input" placeholder="https://example.com/app/admin">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Button label</label>
+            <input type="text" [(ngModel)]="editModel.btn_label" name="btn_label" class="form-input" placeholder="Open Application">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Language</label>
+            <input type="text" [(ngModel)]="editModel.language" name="language" class="form-input" placeholder="Tamil / English">
+          </div>
+        </div>
+
+        <!-- Dynamic Batch Scratch Code Generation Box -->
+        <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 18px; margin-top: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div>
+              <div style="font-size: 14px; font-weight: 700; color: var(--text-primary);">Dynamic Scratch Code Generator</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Generate custom batch quantities for distribution</div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="btn btn-secondary btn-sm" (click)="copyAllCodes()" [disabled]="generatedCodes().length === 0">
+                Copy All ({{ generatedCodes().length }})
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" (click)="exportCodesCsv()" [disabled]="generatedCodes().length === 0">
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 14px;">
+            <input type="number" [(ngModel)]="scratchCount" name="scratchCount" min="1" max="500" class="form-input" style="width: 120px;" placeholder="Quantity">
+            <button type="button" class="btn btn-primary" (click)="generateScratchCodes()" [disabled]="isGeneratingCodes()">
+              <span *ngIf="isGeneratingCodes()">Generating...</span>
+              <span *ngIf="!isGeneratingCodes()">⚡ Generate Codes</span>
+            </button>
+          </div>
+
+          <!-- Codes Chips Preview -->
+          <div *ngIf="generatedCodes().length > 0" style="max-height: 120px; overflow-y: auto; background: white; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; display: flex; flex-wrap: wrap; gap: 6px;">
+            <span *ngFor="let c of generatedCodes()" style="font-family: monospace; font-size: 11px; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; padding: 3px 8px; border-radius: 4px;">
+              {{ c }}
+            </span>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" [disabled]="isSaving()" class="btn btn-primary">
+            <span *ngIf="isSaving()">Saving...</span>
+            <span *ngIf="!isSaving()">Save mapping details</span>
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="closeEditMapping()">Cancel</button>
+        </div>
+      </form>
+
+      <!-- Right Column: Live Previews -->
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <!-- Button Preview -->
+        <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 18px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <span style="font-size: 13px; font-weight: 700; color: var(--text-primary);">Button preview</span>
+            <span class="badge badge-gray">{{ editModel.language }}</span>
+          </div>
+          <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 14px;">This is what the user will see in their portal.</p>
+          
+          <div style="background: white; border: 1px solid var(--border-color); border-radius: 10px; padding: 16px;">
+            <div style="font-size: 14px; font-weight: 700; color: var(--text-primary);">{{ editModel.name }}</div>
+            <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px;">{{ selectedTenantKey() || 'Acme Technologies' }}</div>
+            <a [href]="editModel.app_link || '#'" target="_blank" class="btn btn-primary" style="width: 100%;">
+              {{ editModel.btn_label }} &nearr;
+            </a>
+          </div>
+        </div>
+
+        <!-- Dynamic QR Code Preview -->
+        <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 18px; text-align: center;">
+          <div style="font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; text-align: left;">Live QR Code</div>
+          <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 14px; text-align: left;">Scannable QR pointing to application link</p>
+          
+          <div [innerHTML]="getQrSvg()" style="display: inline-block; background: white; padding: 8px; border-radius: 10px; border: 1px solid var(--border-color);"></div>
+
+          <div style="margin-top: 12px;">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="downloadQrSvg()" style="width: 100%;">
+              Download QR SVG &darr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

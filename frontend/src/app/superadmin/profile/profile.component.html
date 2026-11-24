@@ -1,0 +1,64 @@
+<div class="content-body">
+  <div class="page-title-group">
+    <div class="org-kicker">Super Admin / Profile</div>
+    <h1 class="page-title">Platform Administrator Profile</h1>
+    <p class="page-subtitle">Manage platform-wide identity, security credentials and system preferences.</p>
+  </div>
+
+  <div *ngIf="successMsg()" style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 12px 16px; border-radius: 8px; font-size: 13px;">
+    {{ successMsg() }}
+  </div>
+  <div *ngIf="errorMsg()" style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 12px 16px; border-radius: 8px; font-size: 13px;">
+    {{ errorMsg() }}
+  </div>
+
+  <div class="form-panel" style="max-width: 800px;">
+    <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 20px;">
+      Administrator Details
+    </h2>
+
+    <form (ngSubmit)="saveProfile()">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" [(ngModel)]="profile.full_name" name="full_name" class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email address</label>
+          <input type="email" [(ngModel)]="profile.email" name="email" class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Contact number</label>
+          <input type="text" [(ngModel)]="profile.phone" name="phone" class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">System Role</label>
+          <input type="text" [(ngModel)]="profile.role" name="role" class="form-input" readonly style="background: #f8fafc;">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Display Language</label>
+          <select [(ngModel)]="profile.display_language" name="display_language" class="form-select">
+            <option value="English">English</option>
+            <option value="Tamil">Tamil</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Time Zone</label>
+          <input type="text" [(ngModel)]="profile.time_zone" name="time_zone" class="form-input">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" [disabled]="isSaving()" class="btn btn-primary">
+          <span *ngIf="isSaving()">Saving...</span>
+          <span *ngIf="!isSaving()">Save profile changes</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

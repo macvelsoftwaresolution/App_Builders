@@ -1,0 +1,211 @@
+import { Injectable, signal } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable, tap } from 'rxjs';
+
+export interface Company {
+  id: string;
+  key: string;
+  name: string;
+  domain?: string;
+  email?: string;
+  phone?: string;
+  location?: string;
+  admin?: string;
+  approval?: string;
+  policy?: string;
+  apps?: any;
+  ticketsCount?: number;
+  stats?: {
+    purchasedApps: number;
+    totalUsers: number;
+    activeUsers: number;
+    userMonthChange: string;
+    activeTeamPercentage: string;
+  };
+}
+
+export interface AppMapping {
+  id: number;
+  company_key?: string;
+  num: string;
+  name: string;
+  users_count: number;
+  status: string;
+  desc?: string;
+  app_link?: string;
+  admin_link?: string;
+  btn_label: string;
+  content_editable: boolean;
+  purchase_status: string;
+  owner?: string;
+  scratch_code?: string;
+  scratch_codes?: string[];
+  qr_enabled: boolean;
+  qr_destination?: string;
+  language?: string;
+}
+
+export interface TenantUser {
+  id: string;
+  company_key: string;
+  name: string;
+  email: string;
+  app_access: string;
+  status: string;
+}
+
+export interface PlatformProfile {
+  id?: number;
+  full_name: string;
+  email: string;
+  phone: string;
+  role: string;
+  display_language: string;
+  time_zone: string;
+}
+
+@Injectable({
+  providedIn: 'root'
+})
+export class ApiService {
+  private readonly baseUrl = 'http://localhost:8000/api';
+
+  public activeTenantKey = signal<string>(localStorage.getItem('active_tenant') || '');
+  public activeTenantName = signal<string>('Select Tenant');
+  public isSuperadminLoggedIn = signal<boolean>(localStorage.getItem('superadmin_auth') === 'true');
+  public currentSuperadmin = signal<PlatformProfile | null>(null);
+
+  constructor(private http: HttpClient) {}
+
+  private getHeaders(): HttpHeaders {
+    let headers = new HttpHeaders({
+      'Content-Type': 'application/json'
+    });
+    const tenant = this.activeTenantKey();
+    if (tenant) {
+      headers = headers.set('X-Tenant-Key', tenant);
+    }
+    return headers;
+  }
+
+  public setTenant(key: string, name: string) {
+    this.activeTenantKey.set(key);
+    this.activeTenantName.set(name);
+    localStorage.setItem('active_tenant', key);
+    localStorage.setItem('active_tenant_name', name);
+  }
+
+  // Auth
+  public login(credentials: { email?: string; password?: string; role?: string }): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/auth/login`, credentials, { headers: this.getHeaders() }).pipe(
+      tap(res => {
+        if (res.success && res.role === 'superadmin') {
+          this.isSuperadminLoggedIn.set(true);
+          localStorage.setItem('superadmin_auth', 'true');
+          if (res.user) {
+            this.currentSuperadmin.set(res.user);
+          }
+        }
+      })
+    );
+  }
+
+  public logoutSuperadmin() {
+    this.isSuperadminLoggedIn.set(false);
+    this.currentSuperadmin.set(null);
+    localStorage.removeItem('superadmin_auth');
+  }
+
+  // Companies (Super Admin)
+  public getCompanies(): Observable<{ success: boolean; data: Company[] }> {
+    return this.http.get<{ success: boolean; data: Company[] }>(`${this.baseUrl}/companies`);
+  }
+
+  public getCompany(key: string): Observable<{ success: boolean; data: Company }> {
+    return this.http.get<{ success: boolean; data: Company }>(`${this.baseUrl}/companies/${key}`);
+  }
+
+  public createCompany(payload: any): Observable<{ success: boolean; data: Company }> {
+    return this.http.post<{ success: boolean; data: Company }>(`${this.baseUrl}/companies`, payload);
+  }
+
+  public updateCompany(key: string, payload: any): Observable<{ success: boolean; data: Company }> {
+    return this.http.put<{ success: boolean; data: Company }>(`${this.baseUrl}/companies/${key}`, payload);
+  }
+
+  public deleteCompany(key: string): Observable<{ success: boolean; message: string }> {
+    return this.http.delete<{ success: boolean; message: string }>(`${this.baseUrl}/companies/${key}`);
+  }
+
+  // Mappings (Super Admin)
+  public getMappings(tenant?: string): Observable<{ success: boolean; data: AppMapping[] }> {
+    const url = tenant ? `${this.baseUrl}/superadmin/mappings?tenant=${tenant}` : `${this.baseUrl}/superadmin/mappings`;
+    return this.http.get<{ success: boolean; data: AppMapping[] }>(url, { headers: this.getHeaders() });
+  }
+
+  public getMapping(id: number): Observable<{ success: boolean; data: AppMapping; codes: string[] }> {
+    return this.http.get<{ success: boolean; data: AppMapping; codes: string[] }>(`${this.baseUrl}/superadmin/mappings/${id}`, { headers: this.getHeaders() });
+  }
+
+  public updateMapping(id: number, payload: any): Observable<{ success: boolean; data: AppMapping }> {
+    return this.http.put<{ success: boolean; data: AppMapping }>(`${this.baseUrl}/superadmin/mappings/${id}`, payload, { headers: this.getHeaders() });
+  }
+
+  public generateCodes(id: number, count: number, prefix?: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/superadmin/mappings/${id}/generate-codes`, { count, prefix }, { headers: this.getHeaders() });
+  }
+
+  // Profile (Super Admin)
+  public getSuperadminProfile(): Observable<{ success: boolean; data: PlatformProfile }> {
+    return this.http.get<{ success: boolean; data: PlatformProfile }>(`${this.baseUrl}/superadmin/profile`);
+  }
+
+  public updateSuperadminProfile(payload: any): Observable<{ success: boolean; data: PlatformProfile }> {
+    return this.http.put<{ success: boolean; data: PlatformProfile }>(`${this.baseUrl}/superadmin/profile`, payload);
+  }
+
+  // Admin Dashboard (Company Admin)
+  public getAdminDashboard(): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/admin/dashboard`, { headers: this.getHeaders() });
+  }
+
+  public getAdminApps(): Observable<{ success: boolean; data: AppMapping[] }> {
+    return this.http.get<{ success: boolean; data: AppMapping[] }>(`${this.baseUrl}/admin/apps`, { headers: this.getHeaders() });
+  }
+
+  public updateApp(id: number, payload: any): Observable<{ success: boolean; data: AppMapping }> {
+    return this.http.put<{ success: boolean; data: AppMapping }>(`${this.baseUrl}/admin/apps/${id}`, payload, { headers: this.getHeaders() });
+  }
+
+  // Admin Users (Company Admin)
+  public getAdminUsers(search?: string, status?: string): Observable<{ success: boolean; data: TenantUser[]; total: number }> {
+    let url = `${this.baseUrl}/admin/users`;
+    const params: string[] = [];
+    if (search) params.push(`search=${encodeURIComponent(search)}`);
+    if (status) params.push(`status=${encodeURIComponent(status)}`);
+    if (params.length) url += `?${params.join('&')}`;
+
+    return this.http.get<{ success: boolean; data: TenantUser[]; total: number }>(url, { headers: this.getHeaders() });
+  }
+
+  public createTenantUser(payload: any): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/admin/users`, payload, { headers: this.getHeaders() });
+  }
+
+  public updateTenantUser(id: string, payload: any): Observable<any> {
+    return this.http.put<any>(`${this.baseUrl}/admin/users/${id}`, payload, { headers: this.getHeaders() });
+  }
+
+  public deleteTenantUser(id: string): Observable<any> {
+    return this.http.delete<any>(`${this.baseUrl}/admin/users/${id}`, { headers: this.getHeaders() });
+  }
+
+  // Admin Profile
+  public getAdminProfile(): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/admin/profile`, { headers: this.getHeaders() });
+  }
+
+  public updateAdminProfile(payload: any): Observable<any> {
+    return this.http.put<any>(`${this.baseUrl}/admin/profile`, payload, { headers: this.getHeaders() });
+  }
+}

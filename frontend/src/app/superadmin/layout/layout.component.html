@@ -1,0 +1,76 @@
+<div class="app-container">
+  <!-- Super Admin Sidebar -->
+  <aside class="sidebar">
+    <a routerLink="/superadmin/tenants" class="brand-header">
+      <div class="brand-logo-icon">M</div>
+      <div>
+        <div class="brand-title">Macvel</div>
+        <div style="font-size: 11px; color: var(--text-muted); font-weight: 500;">Super Admin</div>
+      </div>
+    </a>
+
+    <div class="sidebar-section-label">Super Admin Menu</div>
+    <nav class="sidebar-nav">
+      <a routerLink="/superadmin/tenants" routerLinkActive="active" class="nav-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 21h18M3 7v14M21 7v14M6 11h2M6 15h2M10 11h2M10 15h2M14 11h2M14 15h2M18 11h2M18 15h2M9 3l3-2 3 2"/>
+        </svg>
+        Tenants
+      </a>
+      <a routerLink="/superadmin/property" routerLinkActive="active" class="nav-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7"/>
+          <rect x="14" y="3" width="7" height="7"/>
+          <rect x="14" y="14" width="7" height="7"/>
+          <rect x="3" y="14" width="7" height="7"/>
+        </svg>
+        Property & Mapping
+      </a>
+      <a routerLink="/superadmin/profile" routerLinkActive="active" class="nav-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        Profile
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="admin-card">
+        <div class="admin-avatar" style="background: #eff6ff; color: #2563eb;">SA</div>
+        <div class="admin-info">
+          <div class="admin-name">Platform Admin</div>
+          <div class="admin-action" (click)="logout()" style="color: #ef4444; cursor: pointer;">Sign out</div>
+        </div>
+      </div>
+      <div style="margin-top: 12px; padding: 0 8px;">
+        <a routerLink="/admin/dashboard" style="font-size: 11px; color: var(--primary); text-decoration: none; font-weight: 600;">
+          Switch to Company Admin &rarr;
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <main class="main-wrapper">
+    <header class="top-nav">
+      <div class="breadcrumb">
+        <span>Super Admin</span>
+        <span>/</span>
+        <span class="breadcrumb-active">Platform Control Center</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-placeholder);">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" class="search-input" placeholder="Search tenants, mappings...">
+        </div>
+        <button class="btn btn-secondary btn-sm" (click)="logout()">Sign out</button>
+      </div>
+    </header>
+
+    <router-outlet></router-outlet>
+  </main>
+</div>
