@@ -1,7 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { ApiService, AppMapping, Company } from '../../core/services/api.service';
 
 @Component({
@@ -16,18 +16,26 @@ export class SuperAdminPropertyComponent implements OnInit {
   mappings = signal<AppMapping[]>([]);
   isLoading = signal(true);
 
-  constructor(public api: ApiService, private router: Router) {}
+  constructor(
+    public api: ApiService, 
+    private router: Router,
+    private route: ActivatedRoute
+  ) {}
 
   ngOnInit() {
-    this.loadCompanies();
+    this.route.queryParams.subscribe(params => {
+      const qTenant = params['tenant'];
+      this.loadCompanies(qTenant);
+    });
   }
 
-  loadCompanies() {
+  loadCompanies(presetTenant?: string) {
     this.api.getCompanies().subscribe({
       next: (res) => {
-        this.companies.set(res.data || []);
-        if (res.data && res.data.length > 0) {
-          const current = this.api.activeTenantKey() || res.data[0].key;
+        const comps = res.data || [];
+        this.companies.set(comps);
+        if (comps.length > 0) {
+          const current = presetTenant || this.selectedTenantKey() || this.api.activeTenantKey() || comps[0].key;
           this.selectedTenantKey.set(current);
           this.loadMappings(current);
         } else {
@@ -56,12 +64,23 @@ export class SuperAdminPropertyComponent implements OnInit {
   }
 
   goToAddMapping() {
-    // Navigates to dedicated page as requested!
-    this.router.navigate(['/superadmin/property/add']);
+    this.router.navigate(['/superadmin/property/add'], {
+      queryParams: { tenant: this.selectedTenantKey() }
+    });
   }
 
   goToEditMapping(mapping: AppMapping) {
-    // Navigates to dedicated page as requested!
     this.router.navigate(['/superadmin/property/edit', mapping.id]);
+  }
+
+  deleteMapping(id: number, event: Event) {
+    event.stopPropagation();
+    if (confirm('Are you sure you want to delete this application mapping?')) {
+      this.api.deleteMapping(id).subscribe({
+        next: () => {
+          this.loadMappings(this.selectedTenantKey());
+        }
+      });
+    }
   }
 }

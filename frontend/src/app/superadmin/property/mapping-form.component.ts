@@ -61,6 +61,7 @@ export class SuperAdminMappingFormComponent implements OnInit {
         this.loadMappingDetails(+id);
       } else {
         this.isEditMode.set(false);
+        const presetTenant = this.route.snapshot.queryParamMap.get('tenant') || this.api.activeTenantKey() || '';
         this.editModel = {
           id: 0,
           name: 'New App',
@@ -70,7 +71,7 @@ export class SuperAdminMappingFormComponent implements OnInit {
           language: 'English',
           qr_enabled: true,
           qr_destination: 'Application link',
-          company_key: this.api.activeTenantKey() || '',
+          company_key: presetTenant,
           custom_qr_image: ''
         };
       }
@@ -119,7 +120,7 @@ export class SuperAdminMappingFormComponent implements OnInit {
           this.isSaving.set(false);
           this.successMsg.set('Mapping details saved successfully!');
           setTimeout(() => {
-            this.router.navigate(['/superadmin/property']);
+            this.router.navigate(['/superadmin/property'], { queryParams: { tenant: this.editModel.company_key } });
           }, 600);
         },
         error: (err) => {
@@ -133,7 +134,7 @@ export class SuperAdminMappingFormComponent implements OnInit {
           this.isSaving.set(false);
           this.successMsg.set('New application mapping created successfully!');
           setTimeout(() => {
-            this.router.navigate(['/superadmin/property']);
+            this.router.navigate(['/superadmin/property'], { queryParams: { tenant: this.editModel.company_key } });
           }, 600);
         },
         error: (err) => {

@@ -27,6 +27,7 @@ return new class extends Migration
             $table->boolean('qr_enabled')->default(true);
             $table->string('qr_destination')->default('Application link');
             $table->string('language')->default('English');
+            $table->text('custom_qr_image')->nullable();
             $table->timestamps();
         });
     }

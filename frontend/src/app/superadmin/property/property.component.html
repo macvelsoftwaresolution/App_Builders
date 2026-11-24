@@ -66,13 +66,21 @@
             </span>
           </td>
           <td>
-            <!-- Navigates to dedicated Edit Mapping page! -->
-            <button class="btn btn-secondary btn-sm" (click)="goToEditMapping(item)">
-              Edit &rarr;
-            </button>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button class="btn btn-secondary btn-sm" (click)="goToEditMapping(item)">
+                Edit &rarr;
+              </button>
+              <button class="btn btn-secondary btn-sm" (click)="deleteMapping(item.id, $event)" style="color: #ef4444; border-color: #fecaca;">
+                Delete
+              </button>
+            </div>
           </td>
         </tr>
       </tbody>
     </table>
+
+    <div *ngIf="!isLoading() && mappings().length === 0" style="padding: 40px; text-align: center; color: var(--text-muted); font-size: 13px;">
+      No application mappings found for this tenant workspace. Click <strong>+ Add mapping</strong> to create one.
+    </div>
   </div>
 </div>

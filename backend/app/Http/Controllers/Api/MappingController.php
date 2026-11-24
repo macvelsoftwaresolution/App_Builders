@@ -94,15 +94,16 @@ class MappingController extends Controller
 
     public function index(Request $request)
     {
+        $tenantKey = $request->header('X-Tenant-Key') ?: $request->query('tenant');
+
         try {
-            $tenantKey = $request->header('X-Tenant-Key') ?: $request->query('tenant');
             $query = AppMapping::query();
             if ($tenantKey) {
                 $query->where('company_key', $tenantKey);
             }
 
             $apps = $query->get();
-            if ($apps->isNotEmpty()) {
+            if ($apps->isNotEmpty() || $tenantKey) {
                 return response()->json([
                     'success' => true,
                     'data' => $apps
@@ -113,14 +114,10 @@ class MappingController extends Controller
         }
 
         $list = $this->getJsonDb();
-        $tenantKey = $request->header('X-Tenant-Key') ?: $request->query('tenant');
         if ($tenantKey) {
-            $filtered = array_values(array_filter($list, function ($item) use ($tenantKey) {
-                return empty($item['company_key']) || $item['company_key'] === $tenantKey;
+            $list = array_values(array_filter($list, function ($item) use ($tenantKey) {
+                return ($item['company_key'] ?? '') === $tenantKey;
             }));
-            if (!empty($filtered)) {
-                $list = $filtered;
-            }
         }
 
         return response()->json([
@@ -194,14 +191,17 @@ class MappingController extends Controller
             'custom_qr_image' => $request->input('custom_qr_image', '')
         ];
 
+        // Try saving to DB first
+        try {
+            $created = AppMapping::create($newApp);
+            if ($created && $created->id) {
+                $newApp['id'] = $created->id;
+            }
+        } catch (\Throwable $e) {}
+
         // Save to file
         $list[] = $newApp;
         $this->saveJsonDb($list);
-
-        // Also try saving to DB
-        try {
-            AppMapping::create($newApp);
-        } catch (\Throwable $e) {}
 
         return response()->json(['success' => true, 'data' => $newApp], 201);
     }
@@ -210,7 +210,8 @@ class MappingController extends Controller
     {
         $fields = $request->only([
             'name', 'app_link', 'admin_link', 'btn_label', 'content_editable',
-            'purchase_status', 'language', 'qr_enabled', 'qr_destination', 'custom_qr_image'
+            'purchase_status', 'language', 'qr_enabled', 'qr_destination', 'custom_qr_image',
+            'company_key', 'desc', 'status'
         ]);
 
         $list = $this->getJsonDb();
@@ -252,6 +253,22 @@ class MappingController extends Controller
         }
 
         return response()->json(['success' => true, 'data' => $updatedItem]);
+    }
+
+    public function destroy($id)
+    {
+        $list = $this->getJsonDb();
+        $filtered = array_values(array_filter($list, fn($item) => $item['id'] != $id));
+        $this->saveJsonDb($filtered);
+
+        try {
+            $app = AppMapping::find($id);
+            if ($app) {
+                $app->delete();
+            }
+        } catch (\Throwable $e) {}
+
+        return response()->json(['success' => true]);
     }
 
     public function generateCodes(Request $request, $id)

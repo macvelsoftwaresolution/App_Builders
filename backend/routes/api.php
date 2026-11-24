@@ -30,6 +30,7 @@ Route::get('/superadmin/mappings', [MappingController::class, 'index']);
 Route::post('/superadmin/mappings', [MappingController::class, 'store']);
 Route::get('/superadmin/mappings/{id}', [MappingController::class, 'show']);
 Route::put('/superadmin/mappings/{id}', [MappingController::class, 'update']);
+Route::delete('/superadmin/mappings/{id}', [MappingController::class, 'destroy']);
 Route::post('/superadmin/mappings/{id}/generate-codes', [MappingController::class, 'generateCodes']);
 
 // Super Admin platform-wide Users
