@@ -46,9 +46,9 @@
 
     <div class="sidebar-footer">
       <div class="admin-card">
-        <div class="admin-avatar" style="background: #eff6ff; color: #2563eb;">SA</div>
+        <div class="admin-avatar" style="background: #eff6ff; color: #2563eb;">{{ getInitials() }}</div>
         <div class="admin-info">
-          <div class="admin-name">Platform Admin</div>
+          <div class="admin-name">{{ getAdminName() }}</div>
           <div class="admin-action" (click)="logout()" style="color: #ef4444; cursor: pointer;">Sign out</div>
         </div>
       </div>

@@ -3,7 +3,9 @@ import { HomeComponent } from './home/home.component';
 import { SuperAdminLoginComponent } from './superadmin/login/login.component';
 import { SuperAdminLayoutComponent } from './superadmin/layout/layout.component';
 import { SuperAdminTenantsComponent } from './superadmin/tenants/tenants.component';
+import { SuperAdminCompanyFormComponent } from './superadmin/tenants/company-form.component';
 import { SuperAdminPropertyComponent } from './superadmin/property/property.component';
+import { SuperAdminMappingFormComponent } from './superadmin/property/mapping-form.component';
 import { SuperAdminProfileComponent } from './superadmin/profile/profile.component';
 import { SuperAdminUsersComponent } from './superadmin/users/users.component';
 import { superAdminAuthGuard } from './core/guards/auth.guard';
@@ -24,7 +26,11 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'tenants', pathMatch: 'full' },
       { path: 'tenants', component: SuperAdminTenantsComponent },
+      { path: 'tenants/add', component: SuperAdminCompanyFormComponent },
+      { path: 'tenants/edit/:key', component: SuperAdminCompanyFormComponent },
       { path: 'property', component: SuperAdminPropertyComponent },
+      { path: 'property/add', component: SuperAdminMappingFormComponent },
+      { path: 'property/edit/:id', component: SuperAdminMappingFormComponent },
       { path: 'profile', component: SuperAdminProfileComponent },
       { path: 'users', component: SuperAdminUsersComponent }
     ]

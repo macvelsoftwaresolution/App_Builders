@@ -23,7 +23,8 @@ class AppMapping extends Model
         'scratch_codes',
         'qr_enabled',
         'qr_destination',
-        'language'
+        'language',
+        'custom_qr_image'
     ];
 
     protected $casts = [
