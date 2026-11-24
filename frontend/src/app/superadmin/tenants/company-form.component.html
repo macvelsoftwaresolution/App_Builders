@@ -83,8 +83,12 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Company Password *</label>
-            <input type="password" [(ngModel)]="company.password" name="password" class="form-input" placeholder="e.g. admin123" required>
+            <label class="form-label">Company Password {{ isEditMode() ? '' : '*' }}</label>
+            <input type="password" [(ngModel)]="company.password" name="password" class="form-input" autocomplete="new-password"
+                   [placeholder]="isEditMode() ? 'Leave blank to keep the current password' : 'At least 6 characters'" [required]="!isEditMode()">
+            <span style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+              {{ isEditMode() ? 'Type a new password only if you want to change it.' : 'Share this with the company. They log in at /admin/login.' }}
+            </span>
           </div>
         </div>
 

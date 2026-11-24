@@ -48,13 +48,21 @@ class SuperAdminUserController extends Controller
             'success' => true,
             'data' => $users,
             'total' => $users->count(),
-            'summary' => [
-                'total' => TenantUser::count(),
-                'active' => TenantUser::where('status', 'Active')->count(),
-                'invited' => TenantUser::where('status', 'Invited')->count(),
-                'companies' => TenantUser::distinct('company_key')->count('company_key'),
-            ],
+            'summary' => $this->summary($request->query('company')),
         ]);
+    }
+
+    /** Cards at the top of the Users page; limited to one company when one is selected. */
+    private function summary(?string $companyKey): array
+    {
+        $scoped = fn () => TenantUser::query()->when($companyKey && $companyKey !== 'all', fn ($q) => $q->where('company_key', $companyKey));
+
+        return [
+            'total' => $scoped()->count(),
+            'active' => $scoped()->where('status', 'Active')->count(),
+            'invited' => $scoped()->where('status', 'Invited')->count(),
+            'companies' => $scoped()->distinct('company_key')->count('company_key'),
+        ];
     }
 
     public function show($id)
@@ -100,7 +108,7 @@ class SuperAdminUserController extends Controller
         $user = TenantUser::create(array_merge(
             ['app_access' => '', 'status' => 'Active'],
             array_filter($data, fn ($v) => $v !== null),
-            ['id' => $this->nextUserId(), 'company_key' => $company->key]
+            ['id' => TenantUser::nextId(), 'company_key' => $company->key]
         ));
 
         $this->syncCompanyStats($company->key);
@@ -141,16 +149,6 @@ class SuperAdminUserController extends Controller
         $this->syncCompanyStats($companyKey);
 
         return response()->json(['success' => true, 'message' => 'User removed']);
-    }
-
-    /** IDs are a global primary key, so number them across all companies. */
-    private function nextUserId(): string
-    {
-        $max = TenantUser::where('id', 'like', 'USR-%')->pluck('id')
-            ->map(fn ($id) => (int) substr($id, 4))
-            ->max() ?? 0;
-
-        return sprintf('USR-%03d', $max + 1);
     }
 
     private function syncCompanyStats(string $companyKey): void

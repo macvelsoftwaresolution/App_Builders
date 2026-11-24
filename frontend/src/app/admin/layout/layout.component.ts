@@ -12,19 +12,33 @@ import { ApiService, Company } from '../../core/services/api.service';
 })
 export class AdminLayoutComponent implements OnInit {
   companies = signal<Company[]>([]);
-  activeTenantKey = signal<string>('');
-  activeTenantName = signal<string>('Select Tenant');
   isTenantMenuOpen = signal<boolean>(false);
 
   constructor(public api: ApiService, private route: ActivatedRoute, private router: Router) {}
 
+  /**
+   * True when a company logged in with its own username/password.
+   * They are locked to their company: no switcher, and ?tenant= in the URL is ignored.
+   * Otherwise this is the Super Admin inspecting a company, who may switch between companies.
+   */
+  get isCompanyAdmin(): boolean {
+    return this.api.isAdminLoggedIn();
+  }
+
   ngOnInit() {
+    if (this.isCompanyAdmin) {
+      const own = this.api.currentAdminUser();
+      if (own?.key && own.key !== this.api.activeTenantKey()) {
+        this.api.setTenant(own.key, own.organization || own.key);
+      }
+      return;
+    }
+
     this.route.queryParams.subscribe(params => {
       if (params['tenant']) {
         this.api.setTenant(params['tenant'], params['tenant']);
       }
     });
-
     this.loadCompanies();
   }
 
@@ -36,47 +50,39 @@ export class AdminLayoutComponent implements OnInit {
           const stored = this.api.activeTenantKey();
           const match = res.data.find(c => c.key === stored) || res.data[0];
           this.api.setTenant(match.key, match.name);
-          this.activeTenantKey.set(match.key);
-          this.activeTenantName.set(match.name);
         }
       }
     });
   }
 
+  toggleTenantMenu() {
+    if (!this.isCompanyAdmin) this.isTenantMenuOpen.set(!this.isTenantMenuOpen());
+  }
+
   switchTenant(comp: Company) {
+    if (this.isCompanyAdmin) return;
     this.api.setTenant(comp.key, comp.name);
-    this.activeTenantKey.set(comp.key);
-    this.activeTenantName.set(comp.name);
     this.isTenantMenuOpen.set(false);
-    const user = {
-      id: comp.id,
-      displayName: comp.admin || comp.name,
-      email: comp.email,
-      organization: comp.name,
-      key: comp.key
-    };
-    this.api.currentAdminUser.set(user);
-    try { localStorage.setItem('admin_user', JSON.stringify(user)); } catch (e) {}
-    // Refresh current route
     window.location.reload();
   }
 
   getAdminName(): string {
     const user = this.api.currentAdminUser();
-    return user?.displayName || this.api.activeTenantName() || 'Admin';
-  }
-
-  getAdminEmail(): string {
-    return this.api.currentAdminUser()?.email || '';
+    if (this.isCompanyAdmin) return user?.displayName || this.api.activeTenantName() || 'Admin';
+    return 'Platform Admin (viewing)';
   }
 
   getInitials(): string {
-    const name = this.getAdminName();
+    const name = this.isCompanyAdmin ? this.getAdminName() : 'Super Admin';
     return name.split(' ').filter(n => n.length > 0).map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'AD';
   }
 
   logout() {
-    this.api.logoutAdmin();
-    this.router.navigate(['/admin/login']);
+    if (this.isCompanyAdmin) {
+      this.api.logoutAdmin();
+      this.router.navigate(['/admin/login']);
+    } else {
+      this.router.navigate(['/superadmin/tenants']);
+    }
   }
 }

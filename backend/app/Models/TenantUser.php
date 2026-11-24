@@ -23,6 +23,16 @@ class TenantUser extends Model
         'notes'
     ];
 
+    /** User IDs are a global primary key, so number them across all companies. */
+    public static function nextId(): string
+    {
+        $max = static::where('id', 'like', 'USR-%')->pluck('id')
+            ->map(fn ($id) => (int) substr($id, 4))
+            ->max() ?? 0;
+
+        return sprintf('USR-%03d', $max + 1);
+    }
+
     public function company()
     {
         return $this->belongsTo(Company::class, 'company_key', 'key');

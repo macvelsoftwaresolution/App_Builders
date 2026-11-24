@@ -361,7 +361,7 @@ class TenantAdminController extends Controller
         }
 
         $users = $this->getTenantUsersList($company->key);
-        $newId = sprintf('USR-%03d', $users->count() + 1);
+        $newId = TenantUser::nextId();
 
         $newUser = [
             'id' => $newId,

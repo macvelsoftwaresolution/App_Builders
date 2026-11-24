@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { ApiService, Company } from '../../core/services/api.service';
+import { CompanyScope, companyScope } from '../../core/services/company-scope';
 
 interface UserFormModel {
   company_key: string;
@@ -42,25 +43,40 @@ export class SuperAdminUserFormComponent implements OnInit {
 
   user: UserFormModel = this.blank();
 
-  constructor(private api: ApiService, private router: Router, private route: ActivatedRoute) {}
+  readonly scope: CompanyScope;
+
+  constructor(private api: ApiService, private router: Router, private route: ActivatedRoute) {
+    this.scope = companyScope(route, api);
+  }
 
   ngOnInit() {
-    this.api.getCompanies().subscribe({
-      next: (res) => {
-        this.companies.set(res.data || []);
-        this.companiesLoaded.set(true);
-      },
-      error: () => {
-        this.companiesLoaded.set(true);
-        this.errorMessage.set('Could not load companies. Is the backend running?');
+    if (this.scope.scoped) {
+      // Company Admin: the user always belongs to their own company.
+      if (this.scope.companyKey) {
+        this.companies.set([{ id: '', key: this.scope.companyKey, name: this.scope.companyName || '' } as Company]);
       }
-    });
+      this.companiesLoaded.set(true);
+    } else {
+      this.api.getCompanies().subscribe({
+        next: (res) => {
+          this.companies.set(res.data || []);
+          this.companiesLoaded.set(true);
+        },
+        error: () => {
+          this.companiesLoaded.set(true);
+          this.errorMessage.set('Could not load companies. Is the backend running?');
+        }
+      });
+    }
 
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.isEditMode.set(true);
       this.userId.set(id);
       this.loadUser(id);
+    } else if (this.scope.scoped && this.scope.companyKey) {
+      this.user.company_key = this.scope.companyKey;
+      this.loadCompanyApps(this.scope.companyKey);
     } else {
       const preset = this.route.snapshot.queryParamMap.get('company');
       if (preset) {
@@ -75,6 +91,14 @@ export class SuperAdminUserFormComponent implements OnInit {
     this.api.getPlatformUser(id).subscribe({
       next: (res) => {
         const u = res.data;
+        if (this.scope.scoped && u.company_key !== this.scope.companyKey) {
+          // A company admin can only open their own users.
+          this.isLoading.set(false);
+          this.isEditMode.set(false);
+          this.errorMessage.set('User not found.');
+          this.router.navigate([`${this.scope.base}/users`]);
+          return;
+        }
         this.user = {
           company_key: u.company_key,
           name: u.name || '',
@@ -153,7 +177,7 @@ export class SuperAdminUserFormComponent implements OnInit {
       next: () => {
         this.isSaving.set(false);
         this.successMessage.set(this.isEditMode() ? 'User details updated.' : 'User added successfully.');
-        setTimeout(() => this.router.navigate(['/superadmin/users']), 600);
+        setTimeout(() => this.router.navigate([`${this.scope.base}/users`]), 600);
       },
       error: (err) => {
         this.isSaving.set(false);
