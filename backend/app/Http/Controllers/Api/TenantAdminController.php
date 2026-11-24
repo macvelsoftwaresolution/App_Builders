@@ -386,6 +386,28 @@ class TenantAdminController extends Controller
         return response()->json(['success' => true, 'data' => $newUser], 201);
     }
 
+    public function showUser($id)
+    {
+        try {
+            $user = TenantUser::find($id);
+            if ($user) {
+                return response()->json(['success' => true, 'data' => $user]);
+            }
+        } catch (\Throwable $e) {}
+
+        $path = storage_path('app/tenant_users.json');
+        if (file_exists($path)) {
+            $list = json_decode(@file_get_contents($path) ?: '[]', true) ?: [];
+            foreach ($list as $u) {
+                if (($u['id'] ?? '') === $id) {
+                    return response()->json(['success' => true, 'data' => $u]);
+                }
+            }
+        }
+
+        return response()->json(['success' => false, 'message' => 'User not found'], 404);
+    }
+
     public function updateUser(Request $request, $id)
     {
         $fields = $request->only(['name', 'email', 'app_access', 'status']);

@@ -1,0 +1,112 @@
+<div class="content-body">
+  <!-- Back Button & Breadcrumbs -->
+  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+      <a routerLink="/admin/users" style="color: var(--primary); text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 4px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Back to Users
+      </a>
+      <span style="color: var(--text-placeholder);">/</span>
+      <span style="color: var(--text-muted);">
+        {{ isEditMode() ? 'Edit ' + (user.name || userId()) : 'Add New Workspace User' }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Success / Error Alert -->
+  <div *ngIf="successMessage()" style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 12px 16px; border-radius: 8px; font-size: 13px;">
+    {{ successMessage() }}
+  </div>
+  <div *ngIf="errorMessage()" style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 12px 16px; border-radius: 8px; font-size: 13px;">
+    {{ errorMessage() }}
+  </div>
+
+  <div *ngIf="isLoading()" style="padding: 40px; text-align: center; font-size: 13px; color: var(--text-muted);">
+    Loading user details...
+  </div>
+
+  <!-- Form Panel -->
+  <div *ngIf="!isLoading()" class="form-panel" style="max-width: 860px; padding: 28px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;">
+      <div>
+        <h1 style="font-size: 20px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">
+          {{ isEditMode() ? 'Edit User Details' : 'Add New Workspace User' }}
+        </h1>
+        <p style="font-size: 12px; color: var(--text-muted);">
+          {{ isEditMode() ? 'User ID: ' + userId() : 'Enter workspace member details and application access permissions.' }}
+        </p>
+      </div>
+      <span class="badge" [ngClass]="user.status === 'Active' ? 'badge-green' : 'badge-yellow'">
+        {{ user.status }}
+      </span>
+    </div>
+
+    <form (ngSubmit)="saveUser()">
+      <h3 style="font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 16px;">User Information</h3>
+      <div class="form-grid" style="margin-bottom: 28px;">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input type="text" [(ngModel)]="user.name" name="name" class="form-input" placeholder="e.g. Anand Kumar" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email Address *</label>
+          <input type="email" [(ngModel)]="user.email" name="email" class="form-input" placeholder="anand@company.com" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Contact Phone</label>
+          <input type="text" [(ngModel)]="user.phone" name="phone" class="form-input" placeholder="+91 98765 43210">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Account Status</label>
+          <select [(ngModel)]="user.status" name="status" class="form-select">
+            <option value="Active">Active</option>
+            <option value="Invited">Invited</option>
+          </select>
+        </div>
+      </div>
+
+      <h3 style="font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 16px;">Application Access & Role</h3>
+      <div class="form-grid" style="margin-bottom: 28px;">
+        <div class="form-group col-full">
+          <label class="form-label">Assigned Application(s)</label>
+          <div *ngIf="availableApps().length > 0" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+            <button *ngFor="let appName of availableApps()" type="button" 
+              class="btn btn-sm" 
+              [ngClass]="isAppSelected(appName) ? 'btn-primary' : 'btn-secondary'"
+              (click)="toggleAppSelection(appName)">
+              {{ isAppSelected(appName) ? '✓ ' : '+ ' }}{{ appName }}
+            </button>
+          </div>
+          <input type="text" [(ngModel)]="user.app_access" name="app_access" class="form-input" placeholder="e.g. Eluthukkal app, Alphabets app">
+          <span style="font-size: 11px; color: var(--text-muted); margin-top: 4px; display: block;">Click tags above or type application names separated by commas.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <input type="text" [(ngModel)]="user.role" name="role" class="form-input" placeholder="e.g. Member, Manager, Team Lead">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Department</label>
+          <input type="text" [(ngModel)]="user.department" name="department" class="form-input" placeholder="e.g. Engineering, Sales, Operations">
+        </div>
+      </div>
+
+      <div class="form-actions" style="margin-top: 32px;">
+        <button type="submit" [disabled]="isSaving()" class="btn btn-primary" style="padding: 10px 20px;">
+          <span *ngIf="isSaving()">Saving...</span>
+          <span *ngIf="!isSaving()">{{ isEditMode() ? 'Save Changes' : 'Create User' }}</span>
+        </button>
+        <button type="button" class="btn btn-secondary" routerLink="/admin/users">
+          Cancel
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
