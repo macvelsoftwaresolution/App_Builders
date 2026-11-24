@@ -13,9 +13,9 @@ App_Builders/
 │   ├── app/
 │   │   ├── Http/Controllers/Api/  # Auth, Company, Mapping, TenantAdmin, Profile
 │   │   └── Models/                # Company, AppMapping, TenantUser, PlatformProfile
-│   ├── database/                  # Migrations & Seeders (SQLite)
-│   ├── routes/api.php             # 31 REST endpoints
-│   ├── php.ini                    # Custom PHP INI with pdo_sqlite enabled
+│   ├── database/                  # Migrations (MySQL)
+│   ├── routes/api.php             # REST endpoints
+│   ├── php.ini                    # Custom PHP INI
 │   └── artisan                    # Laravel CLI
 ├── frontend/                      # Modern Angular 22 Single Page App
 │   ├── src/app/
@@ -43,10 +43,24 @@ App_Builders/
 
 ### முறை 2: தனித்தனியாக இயக்குதல்
 
+#### 0. Database (MySQL) — முதல் முறை மட்டும்
+All data is stored in **MySQL** (no SQLite, no JSON files).
+1. MySQL-ல் `app_builders` என்ற database உருவாக்கவும்: `CREATE DATABASE app_builders;`
+2. `backend/.env`-ல்:
+   ```
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=app_builders
+   DB_USERNAME=root
+   DB_PASSWORD=your_mysql_password
+   ```
+3. Tables உருவாக்க: `cd backend` → `composer install` → `php artisan migrate`
+
 #### 1. Backend (PHP & Laravel) தொடங்குதல்:
 ```powershell
 cd backend
-php -c php.ini artisan serve --port=8000
+php artisan serve --port=8000
 ```
 Backend API தயார்: `http://localhost:8000/api`
 

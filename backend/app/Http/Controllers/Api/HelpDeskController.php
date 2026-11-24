@@ -308,34 +308,17 @@ class HelpDeskController extends Controller
 
     private function editBookCodes(int $mappingId, callable $change): void
     {
-        $path = storage_path('app/mappings.json');
-        if (file_exists($path)) {
-            $list = json_decode(file_get_contents($path) ?: '[]', true) ?: [];
-            foreach ($list as &$item) {
-                if (($item['id'] ?? null) == $mappingId) {
-                    $item['scratch_codes'] = $change($item['scratch_codes'] ?? []);
-                }
-            }
-            unset($item);
-            file_put_contents($path, json_encode(array_values($list), JSON_PRETTY_PRINT));
-        }
-
-        try {
-            $app = AppMapping::find($mappingId);
-            if ($app) {
-                $app->scratch_codes = $change($app->scratch_codes ?? []);
-                $app->save();
-            }
-        } catch (\Throwable $e) {
-            // JSON storage above is the primary store for mappings.
+        $app = AppMapping::find($mappingId);
+        if ($app) {
+            $app->scratch_codes = $change($app->scratch_codes ?? []);
+            $app->save();
         }
     }
 
-    /** Books come from the same source the Property & Mapping page uses. */
+    /** Books are the apps mapped on the Property & Mapping page (app_mappings table). */
     private function allBooks(): array
     {
-        $response = app(MappingController::class)->index(new Request());
-        return $response->getData(true)['data'] ?? [];
+        return AppMapping::orderBy('id')->get()->toArray();
     }
 
     private function findBook($id): ?array

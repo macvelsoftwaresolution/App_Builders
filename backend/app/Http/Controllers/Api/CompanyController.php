@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use App\Models\Company;
 use App\Models\AppMapping;
 use App\Models\TenantUser;
+use App\Models\ReserveCode;
+use App\Models\HelpTicket;
 use Illuminate\Support\Facades\DB;
 
 class CompanyController extends Controller
@@ -59,27 +61,9 @@ class CompanyController extends Controller
         ]
     ];
 
-    private function getJsonDb()
-    {
-        $path = storage_path('app/companies.json');
-        if (!file_exists($path)) {
-            @mkdir(dirname($path), 0777, true);
-            file_put_contents($path, json_encode([]));
-        }
-        return json_decode(@file_get_contents($path) ?: '[]', true) ?: [];
-    }
-
-    private function saveJsonDb($data)
-    {
-        $path = storage_path('app/companies.json');
-        @mkdir(dirname($path), 0777, true);
-        file_put_contents($path, json_encode(array_values($data), JSON_PRETTY_PRINT));
-    }
-
     public function index()
     {
-        try {
-            $companies = Company::with(['apps', 'users'])->get();
+        $companies = Company::with(['apps', 'users'])->orderBy('id')->get();
             $list = $companies->map(function ($c) {
                 return [
                     'id' => $c->id,
@@ -104,53 +88,16 @@ class CompanyController extends Controller
                 'success' => true,
                 'data' => $list
             ]);
-        } catch (\Throwable $e) {
-            // Fallback to json storage
-            $jsonList = $this->getJsonDb();
-            $summary = array_map(function ($c) {
-                return [
-                    'id' => $c['id'],
-                    'key' => $c['key'],
-                    'name' => $c['name'],
-                    'domain' => $c['domain'] ?? '',
-                    'email' => $c['email'] ?? '',
-                    'phone' => $c['phone'] ?? '',
-                    'location' => $c['location'] ?? '',
-                    'admin' => $c['admin'] ?? '',
-                    'approval' => $c['approval'] ?? 'Approved',
-                    'policy' => $c['policy'] ?? 'Updated',
-                    'apps' => isset($c['apps']) && is_array($c['apps']) ? implode(', ', array_column($c['apps'], 'name')) : '3 applications',
-                    'ticketsCount' => 0,
-                    'stats' => $c['stats'] ?? null
-                ];
-            }, $jsonList);
-
-            return response()->json([
-                'success' => true,
-                'data' => $summary
-            ]);
-        }
     }
 
     public function show($key)
     {
-        try {
-            $company = Company::with(['apps', 'users'])->where('key', $key)->orWhere('id', $key)->first();
-            if ($company) {
-                return response()->json(['success' => true, 'data' => $company]);
-            }
-        } catch (\Throwable $e) {
-            // Fallback
+        $company = Company::with(['apps', 'users'])->where('key', $key)->orWhere('id', $key)->first();
+        if (!$company) {
+            return response()->json(['success' => false, 'error' => 'Company not found'], 404);
         }
 
-        $list = $this->getJsonDb();
-        foreach ($list as $c) {
-            if ($c['key'] === $key || $c['id'] === $key) {
-                return response()->json(['success' => true, 'data' => $c]);
-            }
-        }
-
-        return response()->json(['success' => false, 'error' => 'Company not found'], 404);
+        return response()->json(['success' => true, 'data' => $company]);
     }
 
     public function store(Request $request)
@@ -160,15 +107,10 @@ class CompanyController extends Controller
             return response()->json(['success' => false, 'error' => 'Company Name is required'], 400);
         }
 
-        $count = 0;
-        try {
-            $count = Company::count();
-        } catch (\Throwable $e) {
-            $count = count($this->getJsonDb());
-        }
-
-        $newId = sprintf('CMP-%03d', $count + 1);
-        $newKey = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $name)) ?: ('tenant' . ($count + 1));
+        // Number from the highest existing id, so deleting a company never causes a duplicate id.
+        $next = (Company::where('id', 'like', 'CMP-%')->pluck('id')->map(fn ($id) => (int) substr($id, 4))->max() ?? 0) + 1;
+        $newId = sprintf('CMP-%03d', $next);
+        $newKey = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $name)) ?: ('tenant' . $next);
 
         $domain = $request->input('domain', '');
         $email = $request->input('email', '');
@@ -323,62 +265,47 @@ class CompanyController extends Controller
 
     public function update(Request $request, $key)
     {
-        try {
-            $company = Company::where('key', $key)->orWhere('id', $key)->first();
-            if ($company) {
-                $fields = $request->only([
-                    'name', 'domain', 'email', 'phone', 'username', 'password', 'location', 'admin', 'approval', 'policy', 'stats'
-                ]);
-                // A blank password on edit means "keep the current password".
-                if (!isset($fields['password']) || $fields['password'] === '') {
-                    unset($fields['password']);
-                }
-                if (array_key_exists('username', $fields) || isset($fields['password'])) {
-                    $username = trim($fields['username'] ?? $company->username ?? '');
-                    $fields['username'] = $username;
-                    $needPassword = empty($company->password);
-                    if ($error = $this->credentialError($username, $fields['password'] ?? '', $needPassword, $company->key)) {
-                        return response()->json(['success' => false, 'error' => $error], 422);
-                    }
-                }
-                $company->update($fields);
-                $company->load(['apps', 'users']);
-                return response()->json(['success' => true, 'data' => $company]);
-            }
-        } catch (\Throwable $e) {
-            // Fallback
+        $company = Company::where('key', $key)->orWhere('id', $key)->first();
+        if (!$company) {
+            return response()->json(['success' => false, 'error' => 'Company not found'], 404);
         }
 
-        $list = $this->getJsonDb();
-        foreach ($list as &$c) {
-            if ($c['key'] === $key || $c['id'] === $key) {
-                foreach ($request->all() as $k => $v) {
-                    $c[$k] = $v;
-                }
-                $this->saveJsonDb($list);
-                return response()->json(['success' => true, 'data' => $c]);
+        $fields = $request->only([
+            'name', 'domain', 'email', 'phone', 'username', 'password', 'location', 'admin', 'approval', 'policy', 'stats'
+        ]);
+        // A blank password on edit means "keep the current password".
+        if (!isset($fields['password']) || $fields['password'] === '') {
+            unset($fields['password']);
+        }
+        if (array_key_exists('username', $fields) || isset($fields['password'])) {
+            $username = trim($fields['username'] ?? $company->username ?? '');
+            $fields['username'] = $username;
+            $needPassword = empty($company->password);
+            if ($error = $this->credentialError($username, $fields['password'] ?? '', $needPassword, $company->key)) {
+                return response()->json(['success' => false, 'error' => $error], 422);
             }
         }
 
-        return response()->json(['success' => false, 'error' => 'Company not found'], 404);
+        $company->update($fields);
+        $company->load(['apps', 'users']);
+        return response()->json(['success' => true, 'data' => $company]);
     }
 
     public function destroy($key)
     {
-        try {
-            $company = Company::where('key', $key)->orWhere('id', $key)->first();
-            if ($company) {
-                AppMapping::where('company_key', $company->key)->delete();
-                TenantUser::where('company_key', $company->key)->delete();
-                $company->delete();
-            }
-        } catch (\Throwable $e) {
-            // Fallback
+        $company = Company::where('key', $key)->orWhere('id', $key)->first();
+        if (!$company) {
+            return response()->json(['success' => false, 'error' => 'Company not found'], 404);
         }
 
-        $list = $this->getJsonDb();
-        $filtered = array_filter($list, fn($c) => $c['key'] !== $key && $c['id'] !== $key);
-        $this->saveJsonDb($filtered);
+        // Remove everything that belongs to the company in one go.
+        DB::transaction(function () use ($company) {
+            AppMapping::where('company_key', $company->key)->delete();
+            TenantUser::where('company_key', $company->key)->delete();
+            ReserveCode::where('company_key', $company->key)->delete();
+            HelpTicket::where('company_key', $company->key)->delete();
+            $company->delete();
+        });
 
         return response()->json(['success' => true, 'message' => 'Company deleted']);
     }

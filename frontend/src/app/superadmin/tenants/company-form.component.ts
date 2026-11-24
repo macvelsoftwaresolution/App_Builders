@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
@@ -38,7 +38,8 @@ export class SuperAdminCompanyFormComponent implements OnInit {
   constructor(
     public api: ApiService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
@@ -93,6 +94,8 @@ export class SuperAdminCompanyFormComponent implements OnInit {
             approval: d.approval || 'Approved',
             policy: d.policy || 'Updated'
           };
+          // The app is zoneless: `company` is a plain object, so tell Angular to re-render the form.
+          this.cdr.markForCheck();
         }
       },
       error: () => {

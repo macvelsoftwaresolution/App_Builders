@@ -7,129 +7,79 @@ use Illuminate\Http\Request;
 use App\Models\PlatformProfile;
 use App\Models\Company;
 
+/**
+ * Super Admin profile (platform_profiles table) and Company Admin profile (companies table).
+ */
 class ProfileController extends Controller
 {
-    private function getProfileJsonPath()
-    {
-        return storage_path('app/superadmin_profile.json');
-    }
+    private const DEFAULT_SUPERADMIN = [
+        'full_name' => 'Platform Administrator',
+        'email' => 'superadmin@nexora.app',
+        'phone' => '+91 44 5550 0100',
+        'role' => 'Super Admin · Full Access',
+        'display_language' => 'English',
+        'time_zone' => 'India Standard Time (UTC+05:30)',
+    ];
 
-    private function getProfileFromFile()
+    private function superadminProfile(): PlatformProfile
     {
-        $path = $this->getProfileJsonPath();
-        if (file_exists($path)) {
-            $json = @json_decode(file_get_contents($path), true);
-            if (!empty($json)) {
-                return $json;
-            }
-        }
-
-        return [
-            'full_name' => 'Platform Administrator',
-            'email' => 'superadmin@nexora.app',
-            'phone' => '+91 44 5550 0100',
-            'role' => 'Super Admin · Full Access',
-            'display_language' => 'English',
-            'time_zone' => 'India Standard Time (UTC+05:30)'
-        ];
-    }
-
-    private function saveProfileToFile(array $data)
-    {
-        $path = $this->getProfileJsonPath();
-        @mkdir(dirname($path), 0777, true);
-        file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT));
+        return PlatformProfile::first() ?? PlatformProfile::create(self::DEFAULT_SUPERADMIN);
     }
 
     public function getSuperadminProfile()
     {
-        // 1. Check file first for latest persisted data
-        $fileData = $this->getProfileFromFile();
-
-        // 2. Also sync with database if available
-        try {
-            $profile = PlatformProfile::first();
-            if ($profile) {
-                // If file has newer updates, merge
-                $data = array_merge($profile->toArray(), $fileData);
-                return response()->json(['success' => true, 'data' => $data]);
-            }
-        } catch (\Throwable $e) {
-            // Database offline/driver missing - use file
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => $fileData
-        ]);
+        return response()->json(['success' => true, 'data' => $this->superadminProfile()]);
     }
 
     public function updateSuperadminProfile(Request $request)
     {
-        $fields = $request->only([
+        $fields = array_filter($request->only([
             'full_name', 'email', 'phone', 'role', 'display_language', 'time_zone'
-        ]);
+        ]), fn ($val) => $val !== null);
 
-        $current = $this->getProfileFromFile();
-        $updated = array_merge($current, array_filter($fields, fn($val) => $val !== null));
+        $profile = $this->superadminProfile();
+        $profile->update($fields);
 
-        // Save to persistent file
-        $this->saveProfileToFile($updated);
+        return response()->json(['success' => true, 'data' => $profile]);
+    }
 
-        // Save to database if available
-        try {
-            $profile = PlatformProfile::first();
-            if (!$profile) {
-                $profile = new PlatformProfile();
-            }
-            $profile->fill($updated);
-            $profile->save();
-        } catch (\Throwable $e) {
-            // DB fallback handled by file persistence
-        }
+    private function company(Request $request): ?Company
+    {
+        $tenantKey = $request->header('X-Tenant-Key') ?: $request->query('tenant');
+        return $tenantKey ? Company::where('key', $tenantKey)->orWhere('id', $tenantKey)->first() : null;
+    }
 
-        return response()->json([
-            'success' => true,
-            'data' => $updated
-        ]);
+    private function adminProfileData(Company $company): array
+    {
+        return [
+            'displayName' => $company->admin,
+            'email' => $company->email,
+            'organization' => $company->name,
+        ];
     }
 
     public function getAdminProfile(Request $request)
     {
-        $tenantKey = $request->header('X-Tenant-Key') ?: $request->query('tenant');
-        $company = null;
-        try {
-            $company = $tenantKey ? Company::where('key', $tenantKey)->orWhere('id', $tenantKey)->first() : Company::first();
-        } catch (\Throwable $e) {}
+        $company = $this->company($request);
+        if (!$company) {
+            return response()->json(['success' => false, 'error' => 'Company not found'], 404);
+        }
 
-        return response()->json([
-            'success' => true,
-            'data' => [
-                'displayName' => $company ? $company->admin : 'Admin',
-                'email' => $company ? $company->email : 'admin@acme.com',
-                'organization' => $company ? $company->name : 'Acme Technologies'
-            ]
-        ]);
+        return response()->json(['success' => true, 'data' => $this->adminProfileData($company)]);
     }
 
     public function updateAdminProfile(Request $request)
     {
-        $tenantKey = $request->header('X-Tenant-Key') ?: $request->query('tenant');
-        $company = null;
-        try {
-            $company = $tenantKey ? Company::where('key', $tenantKey)->orWhere('id', $tenantKey)->first() : Company::first();
-            if ($company) {
-                if ($name = $request->input('displayName')) $company->admin = $name;
-                if ($email = $request->input('email')) $company->email = $email;
-                if ($org = $request->input('organization')) $company->name = $org;
-                $company->save();
-            }
-        } catch (\Throwable $e) {}
+        $company = $this->company($request);
+        if (!$company) {
+            return response()->json(['success' => false, 'error' => 'Company not found'], 404);
+        }
 
-        return response()->json(['success' => true, 'data' => [
-            'displayName' => $company ? $company->admin : $request->input('displayName'),
-            'email' => $company ? $company->email : $request->input('email'),
-            'organization' => $company ? $company->name : $request->input('organization')
-        ]]);
+        if ($name = $request->input('displayName')) $company->admin = $name;
+        if ($email = $request->input('email')) $company->email = $email;
+        if ($org = $request->input('organization')) $company->name = $org;
+        $company->save();
+
+        return response()->json(['success' => true, 'data' => $this->adminProfileData($company)]);
     }
 }
