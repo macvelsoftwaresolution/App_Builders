@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\MappingController;
 use App\Http\Controllers\Api\TenantAdminController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\SuperAdminUserController;
 
 // Auth Routes
 Route::post('/auth/login', [AuthController::class, 'login']);
@@ -29,6 +30,12 @@ Route::post('/superadmin/mappings', [MappingController::class, 'store']);
 Route::get('/superadmin/mappings/{id}', [MappingController::class, 'show']);
 Route::put('/superadmin/mappings/{id}', [MappingController::class, 'update']);
 Route::post('/superadmin/mappings/{id}/generate-codes', [MappingController::class, 'generateCodes']);
+
+// Super Admin platform-wide Users
+Route::get('/superadmin/users', [SuperAdminUserController::class, 'index']);
+Route::post('/superadmin/users', [SuperAdminUserController::class, 'store']);
+Route::put('/superadmin/users/{id}', [SuperAdminUserController::class, 'update']);
+Route::delete('/superadmin/users/{id}', [SuperAdminUserController::class, 'destroy']);
 
 // Profiles
 Route::get('/superadmin/profile', [ProfileController::class, 'getSuperadminProfile']);

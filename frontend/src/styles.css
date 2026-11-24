@@ -429,6 +429,11 @@ body {
   color: var(--badge-gray-text);
 }
 
+.badge-red {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
 .app-desc {
   font-size: 13px;
   color: var(--text-secondary);

@@ -1,0 +1,194 @@
+<div class="content-body">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+    <div class="page-title-group">
+      <div class="org-kicker">Platform Directory</div>
+      <h1 class="page-title">User Management</h1>
+      <p class="page-subtitle">View and manage users across every registered company.</p>
+    </div>
+    <button class="btn btn-primary" (click)="openAddForm()" [disabled]="companies().length === 0"
+            [title]="companies().length === 0 ? 'Register a company first' : ''">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      Add user
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  <div *ngIf="successMessage()" style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 12px 16px; border-radius: 8px; font-size: 13px; display: flex; justify-content: space-between;">
+    <span>{{ successMessage() }}</span>
+    <span (click)="successMessage.set('')" style="cursor: pointer; font-weight: 600;">&times;</span>
+  </div>
+  <div *ngIf="errorMessage() && !isFormOpen()" style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 12px 16px; border-radius: 8px; font-size: 13px; display: flex; justify-content: space-between;">
+    <span>{{ errorMessage() }}</span>
+    <span (click)="errorMessage.set('')" style="cursor: pointer; font-weight: 600;">&times;</span>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total users</div>
+      <div class="stat-value">{{ summary().total }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Active users</div>
+      <div class="stat-value">{{ summary().active }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pending invites</div>
+      <div class="stat-value">{{ summary().invited }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Companies with users</div>
+      <div class="stat-value">{{ summary().companies }}</div>
+    </div>
+  </div>
+
+  <!-- Add / Edit form -->
+  <div *ngIf="isFormOpen()" class="form-panel" style="border: 2px solid var(--primary-border); box-shadow: var(--shadow-md);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-light);">
+      <div>
+        <h2 style="font-size: 17px; font-weight: 700; color: var(--text-primary);">
+          {{ editingId() ? 'Edit user ' + editingId() : 'New User' }}
+        </h2>
+        <p style="font-size: 12px; color: var(--text-muted);">
+          {{ editingId() ? 'Update account details, access and status' : 'Add a user to one of the registered companies' }}
+        </p>
+      </div>
+      <button class="btn btn-secondary btn-sm" (click)="closeForm()">&times; Close</button>
+    </div>
+
+    <div *ngIf="errorMessage()" style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;">
+      {{ errorMessage() }}
+    </div>
+
+    <form (ngSubmit)="saveUser()">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Company *</label>
+          <select [(ngModel)]="form.company_key" name="company_key" class="form-select" [disabled]="!!editingId()" required>
+            <option value="" disabled>Select a company</option>
+            <option *ngFor="let c of companies()" [value]="c.key">{{ c.name }}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select [(ngModel)]="form.status" name="status" class="form-select">
+            <option value="Active">Active</option>
+            <option value="Invited">Invited</option>
+            <option value="Suspended">Suspended</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Full name *</label>
+          <input type="text" [(ngModel)]="form.name" name="name" class="form-input" placeholder="e.g. Anand Kumar" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email address *</label>
+          <input type="email" [(ngModel)]="form.email" name="email" class="form-input" placeholder="e.g. anand@acme.com" required>
+        </div>
+
+        <div class="form-group col-full">
+          <label class="form-label">App access</label>
+          <input type="text" [(ngModel)]="form.app_access" name="app_access" class="form-input" placeholder="e.g. Eluthukkal app, Alphabets app">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" [disabled]="isSaving()" class="btn btn-primary">
+          {{ isSaving() ? 'Saving...' : (editingId() ? 'Save changes' : 'Add user') }}
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="closeForm()">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Users table -->
+  <div class="table-container">
+    <div class="table-header-bar">
+      <div>
+        <div class="table-title">All Users</div>
+        <div class="table-subtitle">{{ users().length }} {{ users().length === 1 ? 'user' : 'users' }} shown</div>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <input type="text" [(ngModel)]="searchQuery" (ngModelChange)="onSearchChange()" class="form-input"
+               placeholder="Search name, email or ID..." style="width: 220px; font-size: 12px; padding: 6px 10px;">
+        <select [(ngModel)]="companyFilter" (ngModelChange)="loadUsers()" class="form-select" style="width: 180px; font-size: 12px; padding: 6px 10px;">
+          <option value="all">All companies</option>
+          <option *ngFor="let c of companies()" [value]="c.key">{{ c.name }}</option>
+        </select>
+        <select [(ngModel)]="statusFilter" (ngModelChange)="loadUsers()" class="form-select" style="width: 140px; font-size: 12px; padding: 6px 10px;">
+          <option value="all">All statuses</option>
+          <option value="Active">Active</option>
+          <option value="Invited">Invited</option>
+          <option value="Suspended">Suspended</option>
+        </select>
+      </div>
+    </div>
+
+    <div *ngIf="isLoading()" style="padding: 40px; text-align: center; font-size: 13px; color: var(--text-muted);">
+      Loading users...
+    </div>
+
+    <!-- Empty state -->
+    <div *ngIf="!isLoading() && users().length === 0" class="empty-state">
+      <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      <ng-container *ngIf="companies().length === 0; else noUsers">
+        <div class="empty-title">No companies registered yet</div>
+        <p class="empty-desc">Users belong to a company. Register a company under Tenants first, then add its users here.</p>
+      </ng-container>
+      <ng-template #noUsers>
+        <div class="empty-title">{{ summary().total === 0 ? 'No users yet' : 'No users match your filters' }}</div>
+        <p class="empty-desc">
+          {{ summary().total === 0 ? 'Click "Add user" to create the first user for a company.' : 'Try a different search, company or status.' }}
+        </p>
+        <button *ngIf="summary().total === 0" class="btn btn-primary" (click)="openAddForm()">Add user</button>
+      </ng-template>
+    </div>
+
+    <table *ngIf="!isLoading() && users().length > 0" class="data-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Company</th>
+          <th>App access</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let u of users()">
+          <td>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <div style="width: 32px; height: 32px; border-radius: 9999px; background: #eff6ff; color: #2563eb; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                {{ initials(u.name) }}
+              </div>
+              <div>
+                <div class="table-user-name">{{ u.name }}</div>
+                <div class="table-user-id">{{ u.id }} · {{ u.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td>{{ u.company_name }}</td>
+          <td>{{ u.app_access || '—' }}</td>
+          <td><span class="badge" [ngClass]="statusBadge(u.status)">{{ u.status }}</span></td>
+          <td>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-secondary btn-sm" (click)="openEditForm(u)">Edit</button>
+              <button class="btn btn-secondary btn-sm" (click)="deleteUser(u)" style="color: #ef4444;">Delete</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

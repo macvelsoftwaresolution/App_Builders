@@ -5,6 +5,7 @@ import { SuperAdminLayoutComponent } from './superadmin/layout/layout.component'
 import { SuperAdminTenantsComponent } from './superadmin/tenants/tenants.component';
 import { SuperAdminPropertyComponent } from './superadmin/property/property.component';
 import { SuperAdminProfileComponent } from './superadmin/profile/profile.component';
+import { SuperAdminUsersComponent } from './superadmin/users/users.component';
 import { superAdminAuthGuard } from './core/guards/auth.guard';
 
 import { AdminLayoutComponent } from './admin/layout/layout.component';
@@ -24,7 +25,8 @@ export const routes: Routes = [
       { path: '', redirectTo: 'tenants', pathMatch: 'full' },
       { path: 'tenants', component: SuperAdminTenantsComponent },
       { path: 'property', component: SuperAdminPropertyComponent },
-      { path: 'profile', component: SuperAdminProfileComponent }
+      { path: 'profile', component: SuperAdminProfileComponent },
+      { path: 'users', component: SuperAdminUsersComponent }
     ]
   },
   {

@@ -54,6 +54,18 @@ export interface TenantUser {
   status: string;
 }
 
+export interface PlatformUser extends TenantUser {
+  company_name: string;
+  created_at?: string;
+}
+
+export interface PlatformUsersResponse {
+  success: boolean;
+  data: PlatformUser[];
+  total: number;
+  summary: { total: number; active: number; invited: number; companies: number };
+}
+
 export interface PlatformProfile {
   id?: number;
   full_name: string;
@@ -153,6 +165,28 @@ export class ApiService {
 
   public generateCodes(id: number, count: number, prefix?: string): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}/superadmin/mappings/${id}/generate-codes`, { count, prefix }, { headers: this.getHeaders() });
+  }
+
+  // Users (Super Admin, across all companies)
+  public getPlatformUsers(filters: { search?: string; status?: string; company?: string } = {}): Observable<PlatformUsersResponse> {
+    const params: string[] = [];
+    if (filters.search) params.push(`search=${encodeURIComponent(filters.search)}`);
+    if (filters.status) params.push(`status=${encodeURIComponent(filters.status)}`);
+    if (filters.company) params.push(`company=${encodeURIComponent(filters.company)}`);
+    const url = `${this.baseUrl}/superadmin/users${params.length ? '?' + params.join('&') : ''}`;
+    return this.http.get<PlatformUsersResponse>(url);
+  }
+
+  public createPlatformUser(payload: Partial<TenantUser>): Observable<{ success: boolean; data: TenantUser }> {
+    return this.http.post<{ success: boolean; data: TenantUser }>(`${this.baseUrl}/superadmin/users`, payload);
+  }
+
+  public updatePlatformUser(id: string, payload: Partial<TenantUser>): Observable<{ success: boolean; data: TenantUser }> {
+    return this.http.put<{ success: boolean; data: TenantUser }>(`${this.baseUrl}/superadmin/users/${id}`, payload);
+  }
+
+  public deletePlatformUser(id: string): Observable<{ success: boolean; message: string }> {
+    return this.http.delete<{ success: boolean; message: string }>(`${this.baseUrl}/superadmin/users/${id}`);
   }
 
   // Profile (Super Admin)
