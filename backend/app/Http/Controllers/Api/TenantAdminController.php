@@ -240,6 +240,9 @@ class TenantAdminController extends Controller
             return response()->json(['success' => false, 'message' => 'User not found'], 404);
         }
 
+        // Free the user's scratch codes and drop their login history along with the user.
+        \Illuminate\Support\Facades\DB::table('code_redemptions')->where('tenant_user_id', $user->id)->delete();
+        \Illuminate\Support\Facades\DB::table('app_logins')->where('tenant_user_id', $user->id)->delete();
         $user->delete();
         return response()->json(['success' => true, 'message' => 'User deleted successfully']);
     }

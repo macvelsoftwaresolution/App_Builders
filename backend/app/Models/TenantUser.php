@@ -20,7 +20,16 @@ class TenantUser extends Model
         'department',
         'app_access',
         'status',
-        'notes'
+        'notes',
+        'source',
+        'last_login_at',
+        'last_app',
+        'login_count'
+    ];
+
+    protected $casts = [
+        'last_login_at' => 'datetime',
+        'login_count' => 'integer',
     ];
 
     /** User IDs are a global primary key, so number them across all companies. */

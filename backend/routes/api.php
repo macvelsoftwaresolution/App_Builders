@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AppLoginController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\MappingController;
 use App\Http\Controllers\Api\TenantAdminController;
@@ -11,6 +12,10 @@ use App\Http\Controllers\Api\HelpDeskController;
 
 // Auth Routes
 Route::post('/auth/login', [AuthController::class, 'login']);
+
+// App users (readers) sign in to an app with their book's scratch code.
+// Throttled so codes cannot be guessed by trying many in a row.
+Route::post('/app/login', [AppLoginController::class, 'login'])->middleware('throttle:20,1');
 
 // Super Admin & Multi-tenant Companies
 Route::get('/companies', [CompanyController::class, 'index']);

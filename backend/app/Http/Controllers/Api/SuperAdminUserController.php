@@ -145,6 +145,9 @@ class SuperAdminUserController extends Controller
         }
 
         $companyKey = $user->company_key;
+        // Free the user's scratch codes and drop their login history along with the user.
+        \Illuminate\Support\Facades\DB::table('code_redemptions')->where('tenant_user_id', $user->id)->delete();
+        \Illuminate\Support\Facades\DB::table('app_logins')->where('tenant_user_id', $user->id)->delete();
         $user->delete();
         $this->syncCompanyStats($companyKey);
 

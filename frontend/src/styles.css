@@ -1039,3 +1039,45 @@ input:checked + .slider:before {
   border-color: #fca5a5;
   color: #fecaca;
 }
+
+/* Public app sign-in page (/app-login) */
+.app-login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: linear-gradient(160deg, #0f2557 0%, #1e40af 55%, #eff6ff 55%);
+}
+.app-login-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg-surface);
+  border-radius: 16px;
+  box-shadow: 0 20px 45px rgba(15, 37, 87, 0.25);
+  padding: 28px 24px;
+}
+.app-login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.app-login-code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.app-login-check {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 28px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

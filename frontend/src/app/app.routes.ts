@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { HomeComponent } from './home/home.component';
+import { AppLoginComponent } from './app-login/app-login.component';
 import { SuperAdminLoginComponent } from './superadmin/login/login.component';
 import { SuperAdminLayoutComponent } from './superadmin/layout/layout.component';
 import { SuperAdminTenantsComponent } from './superadmin/tenants/tenants.component';
@@ -15,16 +16,13 @@ import { superAdminAuthGuard, adminAuthGuard } from './core/guards/auth.guard';
 import { AdminLoginComponent } from './admin/login/login.component';
 import { AdminLayoutComponent } from './admin/layout/layout.component';
 import { AdminDashboardComponent } from './admin/dashboard/dashboard.component';
-<<<<<<< HEAD
-import { AdminUsersComponent } from './admin/users/users.component';
-import { AdminUserFormComponent } from './admin/users/user-form.component';
-=======
->>>>>>> bca1b8dfa7896f3dca3af03ab39972feaeb97c6b
 import { AdminPurchaseComponent } from './admin/purchase/purchase.component';
 import { AdminProfileComponent } from './admin/profile/profile.component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
+  // Public: readers sign in to an app with their book's scratch code (QR can link to /app-login?code=...).
+  { path: 'app-login', component: AppLoginComponent },
   { path: 'superadmin/login', component: SuperAdminLoginComponent },
   {
     path: 'superadmin',
@@ -53,19 +51,11 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: AdminDashboardComponent },
-<<<<<<< HEAD
-      // Company Admin users: the teammate's pages (backend keeps them limited to this company).
-      { path: 'users', component: AdminUsersComponent },
-      { path: 'users/add', component: AdminUserFormComponent },
-      { path: 'users/edit/:id', component: AdminUserFormComponent },
-      // Contact Help: shared with Super Admin, limited to this company. The sidebar links here.
-=======
       // Same pages as Super Admin, limited to the logged-in company (no Tenants / Property & Mapping here).
-      // (admin/users/*.component files from the teammate are kept but not routed; see merge note.)
+      // Agreed in commit bca1b8d: admin/users/*.component files are kept but not routed.
       { path: 'users', component: SuperAdminUsersComponent, data: { companyScope: true } },
       { path: 'users/add', component: SuperAdminUserFormComponent, data: { companyScope: true } },
       { path: 'users/edit/:id', component: SuperAdminUserFormComponent, data: { companyScope: true } },
->>>>>>> bca1b8dfa7896f3dca3af03ab39972feaeb97c6b
       { path: 'help', component: SuperAdminHelpComponent, data: { companyScope: true } },
       { path: 'purchase', component: AdminPurchaseComponent },
       { path: 'profile', component: AdminProfileComponent }

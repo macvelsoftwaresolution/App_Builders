@@ -63,7 +63,20 @@ export interface PlatformUser extends TenantUser {
   role?: string;
   department?: string;
   notes?: string;
+  /** 'App' = signed in to an app with a scratch code; 'Admin' = added in the portal. */
+  source?: 'App' | 'Admin';
+  last_login_at?: string | null;
+  last_app?: string | null;
+  login_count?: number;
   created_at?: string;
+}
+
+export interface AppLoginResponse {
+  success: boolean;
+  error?: string;
+  user: { id: string; name: string; email: string };
+  company: { key: string; name: string };
+  app: { id: number; name: string; app_link?: string };
 }
 
 export interface PlatformUsersResponse {
@@ -277,6 +290,11 @@ export class ApiService {
     if (filters.company) params.push(`company=${encodeURIComponent(filters.company)}`);
     const url = `${this.baseUrl}/superadmin/users${params.length ? '?' + params.join('&') : ''}`;
     return this.http.get<PlatformUsersResponse>(url);
+  }
+
+  /** Public: a reader signs in to an app with their book's scratch code. */
+  public appLogin(payload: { scratch_code: string; name: string; email: string; phone?: string }): Observable<AppLoginResponse> {
+    return this.http.post<AppLoginResponse>(`${this.baseUrl}/app/login`, payload);
   }
 
   public getPlatformUser(id: string): Observable<{ success: boolean; data: PlatformUser }> {

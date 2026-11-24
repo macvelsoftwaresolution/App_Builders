@@ -304,6 +304,8 @@ class CompanyController extends Controller
             TenantUser::where('company_key', $company->key)->delete();
             ReserveCode::where('company_key', $company->key)->delete();
             HelpTicket::where('company_key', $company->key)->delete();
+            DB::table('code_redemptions')->where('company_key', $company->key)->delete();
+            DB::table('app_logins')->where('company_key', $company->key)->delete();
             $company->delete();
         });
 

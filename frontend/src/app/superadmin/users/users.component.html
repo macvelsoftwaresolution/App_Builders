@@ -99,6 +99,7 @@
           <th>User</th>
           <th>{{ scope.scoped ? 'Role / Department' : 'Company / Role' }}</th>
           <th>App access</th>
+          <th>Last app login</th>
           <th>Status</th>
           <th>Actions</th>
         </tr>
@@ -111,8 +112,11 @@
                 {{ initials(u.name) }}
               </div>
               <div>
-                <div class="table-user-name">{{ u.name }}</div>
-                <div class="table-user-id">{{ u.id }} · {{ u.email }}</div>
+                <div class="table-user-name">
+                  {{ u.name }}
+                  <span *ngIf="u.source === 'App'" class="badge badge-blue" style="margin-left: 6px;" title="Signed up by logging in to an app with a scratch code">App</span>
+                </div>
+                <div class="table-user-id">{{ u.id }} · {{ u.email }}<span *ngIf="u.phone"> · {{ u.phone }}</span></div>
               </div>
             </div>
           </td>
@@ -124,6 +128,13 @@
             </div>
           </td>
           <td>{{ u.app_access || '—' }}</td>
+          <td>
+            <ng-container *ngIf="u.last_login_at; else neverLoggedIn">
+              <div>{{ u.last_login_at | date: 'd MMM y, h:mm a' }}</div>
+              <div class="table-user-id">{{ u.last_app }} · {{ u.login_count }} {{ u.login_count === 1 ? 'login' : 'logins' }}</div>
+            </ng-container>
+            <ng-template #neverLoggedIn><span style="color: var(--text-muted);">Not yet</span></ng-template>
+          </td>
           <td><span class="badge" [ngClass]="statusBadge(u.status)">{{ u.status }}</span></td>
           <td>
             <div style="display: flex; gap: 8px;">

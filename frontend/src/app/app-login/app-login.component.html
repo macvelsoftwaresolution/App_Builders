@@ -1,0 +1,56 @@
+<div class="app-login-page">
+  <div class="app-login-card">
+    <div class="app-login-brand">
+      <div class="brand-logo-icon">M</div>
+      <div>
+        <div style="font-size: 17px; font-weight: 700; color: var(--text-primary);">Macvel Apps</div>
+        <div style="font-size: 12px; color: var(--text-muted);">Sign in with the scratch code from your book</div>
+      </div>
+    </div>
+
+    <!-- Signed in -->
+    <div *ngIf="result() as r; else loginForm" style="text-align: center; padding: 8px 0;">
+      <div class="app-login-check" aria-hidden="true">✓</div>
+      <h1 style="font-size: 20px; font-weight: 700; color: var(--text-primary); margin: 12px 0 4px;">Welcome, {{ r.user.name }}!</h1>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
+        You are signed in to <strong>{{ r.app.name }}</strong> from {{ r.company.name }}.
+      </p>
+      <button *ngIf="r.app.app_link" class="btn btn-primary" style="width: 100%; padding: 11px;" (click)="openApp()">
+        Open {{ r.app.name }} →
+      </button>
+      <p *ngIf="!r.app.app_link" style="font-size: 12px; color: var(--text-muted);">This app will be available soon.</p>
+    </div>
+
+    <ng-template #loginForm>
+      <div *ngIf="errorMessage()" class="help-alert help-alert-err" style="margin-bottom: 16px;" role="alert">
+        {{ errorMessage() }}
+      </div>
+
+      <form (ngSubmit)="submit()" novalidate style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group">
+          <label class="form-label" for="al-code">Scratch code *</label>
+          <input id="al-code" type="text" [(ngModel)]="form.scratch_code" name="scratch_code" class="form-input app-login-code"
+                 placeholder="e.g. MALARBOOKS-ELUTHUKK-2026" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="al-name">Your name *</label>
+          <input id="al-name" type="text" [(ngModel)]="form.name" name="name" class="form-input" placeholder="e.g. Kavin Kumar" autocomplete="name">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="al-email">Email *</label>
+          <input id="al-email" type="email" [(ngModel)]="form.email" name="email" class="form-input" placeholder="e.g. kavin@example.com" autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="al-phone">Phone (optional)</label>
+          <input id="al-phone" type="tel" [(ngModel)]="form.phone" name="phone" class="form-input" placeholder="e.g. +91 98765 43210" autocomplete="tel">
+        </div>
+        <button type="submit" class="btn btn-primary" style="padding: 11px; margin-top: 4px;" [disabled]="isLoading()">
+          {{ isLoading() ? 'Signing in...' : 'Sign in' }}
+        </button>
+      </form>
+      <p style="font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 16px;">
+        Already used your code before? Enter the same code and email to sign in again.
+      </p>
+    </ng-template>
+  </div>
+</div>
