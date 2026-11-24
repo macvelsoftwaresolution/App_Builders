@@ -4,14 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Company;
 use App\Models\AppMapping;
+use App\Models\Company;
 
 class MappingController extends Controller
 {
     private static $DEFAULT_APPS = [
         [
             'id' => 1,
+            'company_key' => 'selvacompany',
             'num' => '01',
             'name' => 'Eluthukkal app',
             'users_count' => 0,
@@ -30,6 +31,7 @@ class MappingController extends Controller
         ],
         [
             'id' => 2,
+            'company_key' => 'selvacompany',
             'num' => '02',
             'name' => 'Alphabets app',
             'users_count' => 0,
@@ -48,6 +50,7 @@ class MappingController extends Controller
         ],
         [
             'id' => 3,
+            'company_key' => 'selvacompany',
             'num' => '03',
             'name' => '3d image',
             'users_count' => 0,
@@ -66,6 +69,29 @@ class MappingController extends Controller
         ]
     ];
 
+    private function getJsonDb()
+    {
+        $path = storage_path('app/mappings.json');
+        if (!file_exists($path)) {
+            @mkdir(dirname($path), 0777, true);
+            file_put_contents($path, json_encode(self::$DEFAULT_APPS, JSON_PRETTY_PRINT));
+            return self::$DEFAULT_APPS;
+        }
+        $data = json_decode(@file_get_contents($path) ?: '[]', true) ?: [];
+        if (empty($data)) {
+            $data = self::$DEFAULT_APPS;
+            file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT));
+        }
+        return $data;
+    }
+
+    private function saveJsonDb(array $data)
+    {
+        $path = storage_path('app/mappings.json');
+        @mkdir(dirname($path), 0777, true);
+        file_put_contents($path, json_encode(array_values($data), JSON_PRETTY_PRINT));
+    }
+
     public function index(Request $request)
     {
         try {
@@ -83,46 +109,72 @@ class MappingController extends Controller
                 ]);
             }
         } catch (\Throwable $e) {
-            // Fallback to defaults
+            // Fallback to json storage
+        }
+
+        $list = $this->getJsonDb();
+        $tenantKey = $request->header('X-Tenant-Key') ?: $request->query('tenant');
+        if ($tenantKey) {
+            $filtered = array_values(array_filter($list, function ($item) use ($tenantKey) {
+                return empty($item['company_key']) || $item['company_key'] === $tenantKey;
+            }));
+            if (!empty($filtered)) {
+                $list = $filtered;
+            }
         }
 
         return response()->json([
             'success' => true,
-            'data' => self::$DEFAULT_APPS
+            'data' => $list
         ]);
     }
 
     public function show($id)
     {
-        $app = AppMapping::find($id);
-        if (!$app) {
-            $match = null;
-            foreach (self::$DEFAULT_APPS as $d) {
-                if ($d['id'] == $id) { $match = $d; break; }
+        try {
+            $app = AppMapping::find($id);
+            if ($app) {
+                return response()->json([
+                    'success' => true,
+                    'data' => $app,
+                    'codes' => $app->scratch_codes ?: [$app->scratch_code ?: 'APP-2026']
+                ]);
             }
-            if ($match) {
-                return response()->json(['success' => true, 'data' => $match, 'codes' => $match['scratch_codes']]);
+        } catch (\Throwable $e) {}
+
+        $list = $this->getJsonDb();
+        foreach ($list as $d) {
+            if ($d['id'] == $id) {
+                return response()->json([
+                    'success' => true,
+                    'data' => $d,
+                    'codes' => $d['scratch_codes'] ?? [$d['scratch_code'] ?? 'APP-2026']
+                ]);
             }
-            return response()->json(['success' => false, 'error' => 'App not found'], 404);
         }
 
-        return response()->json([
-            'success' => true,
-            'data' => $app,
-            'codes' => $app->scratch_codes ?: [$app->scratch_code ?: 'APP-2026']
-        ]);
+        return response()->json(['success' => false, 'error' => 'App not found'], 404);
     }
 
     public function store(Request $request)
     {
         $tenantKey = $request->header('X-Tenant-Key') ?: $request->input('company_key');
-        $company = $tenantKey ? Company::where('key', $tenantKey)->first() : Company::first();
-
         $name = $request->input('name', 'New App');
-        $num = sprintf('%02d', AppMapping::count() + 1);
+        $list = $this->getJsonDb();
 
-        $app = AppMapping::create([
-            'company_key' => $company ? $company->key : 'default',
+        $maxId = 0;
+        foreach ($list as $item) {
+            if (isset($item['id']) && $item['id'] > $maxId) {
+                $maxId = $item['id'];
+            }
+        }
+        $newId = $maxId + 1;
+        $num = sprintf('%02d', $newId);
+        $scratch = $request->input('scratch_code', 'APP-' . rand(1000, 9999));
+
+        $newApp = [
+            'id' => $newId,
+            'company_key' => $tenantKey ?: 'selvacompany',
             'num' => $num,
             'name' => $name,
             'users_count' => 0,
@@ -133,46 +185,95 @@ class MappingController extends Controller
             'btn_label' => $request->input('btn_label', 'Open Application'),
             'content_editable' => $request->boolean('content_editable', true),
             'purchase_status' => 'Active',
-            'owner' => $company ? $company->name : 'Platform',
-            'scratch_code' => $request->input('scratch_code', 'APP-' . rand(1000, 9999)),
-            'scratch_codes' => [$request->input('scratch_code', 'APP-' . rand(1000, 9999))],
+            'owner' => 'Platform',
+            'scratch_code' => $scratch,
+            'scratch_codes' => [$scratch],
             'qr_enabled' => $request->boolean('qr_enabled', true),
             'qr_destination' => $request->input('qr_destination', 'Application link'),
             'language' => $request->input('language', 'English')
-        ]);
+        ];
 
-        return response()->json(['success' => true, 'data' => $app], 201);
+        // Save to file
+        $list[] = $newApp;
+        $this->saveJsonDb($list);
+
+        // Also try saving to DB
+        try {
+            AppMapping::create($newApp);
+        } catch (\Throwable $e) {}
+
+        return response()->json(['success' => true, 'data' => $newApp], 201);
     }
 
     public function update(Request $request, $id)
     {
-        $app = AppMapping::find($id);
-        if (!$app) {
+        $fields = $request->only([
+            'name', 'app_link', 'admin_link', 'btn_label', 'content_editable',
+            'purchase_status', 'language', 'qr_enabled', 'qr_destination'
+        ]);
+
+        $list = $this->getJsonDb();
+        $updatedItem = null;
+
+        foreach ($list as &$item) {
+            if ($item['id'] == $id) {
+                foreach ($fields as $k => $v) {
+                    if ($v !== null) $item[$k] = $v;
+                }
+                if (!empty($item['app_link']) && ($item['status'] ?? '') === 'Pending') {
+                    $item['status'] = 'Published';
+                }
+                $updatedItem = $item;
+                break;
+            }
+        }
+        unset($item);
+
+        if ($updatedItem) {
+            $this->saveJsonDb($list);
+        }
+
+        // Try DB update
+        try {
+            $app = AppMapping::find($id);
+            if ($app) {
+                $app->update($fields);
+                if ($app->app_link && $app->status === 'Pending') {
+                    $app->status = 'Published';
+                    $app->save();
+                }
+                $updatedItem = $app->toArray();
+            }
+        } catch (\Throwable $e) {}
+
+        if (!$updatedItem) {
             return response()->json(['success' => false, 'error' => 'App mapping not found'], 404);
         }
 
-        $app->update($request->only([
-            'name', 'app_link', 'admin_link', 'btn_label', 'content_editable',
-            'purchase_status', 'language', 'qr_enabled', 'qr_destination'
-        ]));
-
-        if ($app->app_link && $app->status === 'Pending') {
-            $app->status = 'Published';
-            $app->save();
-        }
-
-        return response()->json(['success' => true, 'data' => $app]);
+        return response()->json(['success' => true, 'data' => $updatedItem]);
     }
 
     public function generateCodes(Request $request, $id)
     {
-        $app = AppMapping::find($id);
-        if (!$app) {
+        $count = max(1, min(500, intval($request->input('count', 10))));
+        $list = $this->getJsonDb();
+        $target = null;
+        $prefix = $request->input('prefix');
+
+        foreach ($list as &$item) {
+            if ($item['id'] == $id) {
+                $target = &$item;
+                break;
+            }
+        }
+
+        if (!$target) {
             return response()->json(['success' => false, 'error' => 'App mapping not found'], 404);
         }
 
-        $count = max(1, min(500, intval($request->input('count', 10))));
-        $prefix = $request->input('prefix') ?: (strtoupper($app->company_key ?: 'APP') . '-APP' . $app->id);
+        if (!$prefix) {
+            $prefix = strtoupper($target['company_key'] ?? 'APP') . '-APP' . $target['id'];
+        }
 
         $newCodes = [];
         for ($i = 0; $i < $count; $i++) {
@@ -181,19 +282,29 @@ class MappingController extends Controller
             $newCodes[] = "{$prefix}-{$hex}{$num}";
         }
 
-        $existing = is_array($app->scratch_codes) ? $app->scratch_codes : [];
+        $existing = isset($target['scratch_codes']) && is_array($target['scratch_codes']) ? $target['scratch_codes'] : [];
         $merged = array_merge($newCodes, $existing);
 
-        $app->scratch_codes = $merged;
-        $app->scratch_code = $newCodes[0];
-        $app->save();
+        $target['scratch_codes'] = $merged;
+        $target['scratch_code'] = $newCodes[0];
+        $this->saveJsonDb($list);
+
+        // Also try saving to DB
+        try {
+            $app = AppMapping::find($id);
+            if ($app) {
+                $app->scratch_codes = $merged;
+                $app->scratch_code = $newCodes[0];
+                $app->save();
+            }
+        } catch (\Throwable $e) {}
 
         return response()->json([
             'success' => true,
             'count' => count($newCodes),
             'newCodes' => $newCodes,
             'allCodes' => $merged,
-            'app' => $app
+            'app' => $target
         ]);
     }
 }

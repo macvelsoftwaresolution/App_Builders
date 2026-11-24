@@ -73,7 +73,14 @@ export class ApiService {
   public activeTenantKey = signal<string>(localStorage.getItem('active_tenant') || '');
   public activeTenantName = signal<string>('Select Tenant');
   public isSuperadminLoggedIn = signal<boolean>(localStorage.getItem('superadmin_auth') === 'true');
-  public currentSuperadmin = signal<PlatformProfile | null>(null);
+  public currentSuperadmin = signal<PlatformProfile | null>((() => {
+    try {
+      const stored = localStorage.getItem('superadmin_profile');
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  })());
 
   constructor(private http: HttpClient) {}
 
@@ -147,6 +154,10 @@ export class ApiService {
     return this.http.get<{ success: boolean; data: AppMapping; codes: string[] }>(`${this.baseUrl}/superadmin/mappings/${id}`, { headers: this.getHeaders() });
   }
 
+  public createMapping(payload: any): Observable<{ success: boolean; data: AppMapping }> {
+    return this.http.post<{ success: boolean; data: AppMapping }>(`${this.baseUrl}/superadmin/mappings`, payload, { headers: this.getHeaders() });
+  }
+
   public updateMapping(id: number, payload: any): Observable<{ success: boolean; data: AppMapping }> {
     return this.http.put<{ success: boolean; data: AppMapping }>(`${this.baseUrl}/superadmin/mappings/${id}`, payload, { headers: this.getHeaders() });
   }
@@ -157,11 +168,25 @@ export class ApiService {
 
   // Profile (Super Admin)
   public getSuperadminProfile(): Observable<{ success: boolean; data: PlatformProfile }> {
-    return this.http.get<{ success: boolean; data: PlatformProfile }>(`${this.baseUrl}/superadmin/profile`);
+    return this.http.get<{ success: boolean; data: PlatformProfile }>(`${this.baseUrl}/superadmin/profile`).pipe(
+      tap(res => {
+        if (res && res.data) {
+          this.currentSuperadmin.set(res.data);
+          try { localStorage.setItem('superadmin_profile', JSON.stringify(res.data)); } catch (e) {}
+        }
+      })
+    );
   }
 
   public updateSuperadminProfile(payload: any): Observable<{ success: boolean; data: PlatformProfile }> {
-    return this.http.put<{ success: boolean; data: PlatformProfile }>(`${this.baseUrl}/superadmin/profile`, payload);
+    return this.http.put<{ success: boolean; data: PlatformProfile }>(`${this.baseUrl}/superadmin/profile`, payload).pipe(
+      tap(res => {
+        if (res && res.data) {
+          this.currentSuperadmin.set(res.data);
+          try { localStorage.setItem('superadmin_profile', JSON.stringify(res.data)); } catch (e) {}
+        }
+      })
+    );
   }
 
   // Admin Dashboard (Company Admin)
