@@ -7,7 +7,14 @@ import { SuperAdminCompanyFormComponent } from './superadmin/tenants/company-for
 import { SuperAdminPropertyComponent } from './superadmin/property/property.component';
 import { SuperAdminMappingFormComponent } from './superadmin/property/mapping-form.component';
 import { SuperAdminProfileComponent } from './superadmin/profile/profile.component';
+<<<<<<< HEAD
 import { superAdminAuthGuard, adminAuthGuard } from './core/guards/auth.guard';
+=======
+import { SuperAdminUsersComponent } from './superadmin/users/users.component';
+import { SuperAdminUserFormComponent } from './superadmin/users/user-form.component';
+import { SuperAdminHelpComponent } from './superadmin/help/help.component';
+import { superAdminAuthGuard } from './core/guards/auth.guard';
+>>>>>>> b47242bc078a1c38f497f3278a866caa44abca3b
 
 import { AdminLoginComponent } from './admin/login/login.component';
 import { AdminLayoutComponent } from './admin/layout/layout.component';
@@ -31,7 +38,11 @@ export const routes: Routes = [
       { path: 'property', component: SuperAdminPropertyComponent },
       { path: 'property/add', component: SuperAdminMappingFormComponent },
       { path: 'property/edit/:id', component: SuperAdminMappingFormComponent },
-      { path: 'profile', component: SuperAdminProfileComponent }
+      { path: 'profile', component: SuperAdminProfileComponent },
+      { path: 'users', component: SuperAdminUsersComponent },
+      { path: 'users/add', component: SuperAdminUserFormComponent },
+      { path: 'users/edit/:id', component: SuperAdminUserFormComponent },
+      { path: 'help', component: SuperAdminHelpComponent }
     ]
   },
   { path: 'admin/login', component: AdminLoginComponent },

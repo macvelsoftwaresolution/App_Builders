@@ -15,8 +15,12 @@ class TenantUser extends Model
         'company_key',
         'name',
         'email',
+        'phone',
+        'role',
+        'department',
         'app_access',
-        'status'
+        'status',
+        'notes'
     ];
 
     public function company()

@@ -1,0 +1,168 @@
+<div class="content-body">
+  <!-- Back link & breadcrumb -->
+  <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 8px;">
+    <a routerLink="/superadmin/users" style="color: var(--primary); text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 4px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="19" y1="12" x2="5" y2="12"></line>
+        <polyline points="12 19 5 12 12 5"></polyline>
+      </svg>
+      Back to Users
+    </a>
+    <span style="color: var(--text-placeholder);">/</span>
+    <span style="color: var(--text-muted);">{{ isEditMode() ? 'Edit ' + (user.name || userId()) : 'Add New User' }}</span>
+  </div>
+
+  <!-- Alerts -->
+  <div *ngIf="successMessage()" style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 12px 16px; border-radius: 8px; font-size: 13px;">
+    {{ successMessage() }}
+  </div>
+  <div *ngIf="errorMessage()" style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 12px 16px; border-radius: 8px; font-size: 13px;">
+    {{ errorMessage() }}
+  </div>
+
+  <div *ngIf="isLoading()" style="padding: 40px; text-align: center; font-size: 13px; color: var(--text-muted);">
+    Loading user...
+  </div>
+
+  <!-- No companies: users must belong to one -->
+  <div *ngIf="!isLoading() && !isEditMode() && companiesLoaded() && companies().length === 0" class="form-panel empty-state">
+    <div class="empty-title">Register a company first</div>
+    <p class="empty-desc">Every user belongs to a company. Add a company under Tenants, then come back to add its users.</p>
+    <button class="btn btn-primary" routerLink="/superadmin/tenants/add">+ Add company</button>
+  </div>
+
+  <div *ngIf="!isLoading() && (isEditMode() || companies().length > 0)" class="user-form-layout">
+
+    <!-- LEFT: form -->
+    <div class="form-panel" style="padding: 28px;">
+      <div style="margin-bottom: 24px;">
+        <h1 style="font-size: 20px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">
+          {{ isEditMode() ? 'Edit User' : 'Add New User' }}
+        </h1>
+        <p style="font-size: 12px; color: var(--text-muted);">
+          {{ isEditMode() ? 'User ID: ' + userId() : 'Fill in the details below. Fields marked * are required.' }}
+        </p>
+      </div>
+
+      <form (ngSubmit)="saveUser()" novalidate>
+        <!-- Company -->
+        <h3 class="user-form-section">Company</h3>
+        <div class="form-grid" style="margin-bottom: 28px;">
+          <div class="form-group col-full">
+            <label class="form-label">Company *</label>
+            <select [(ngModel)]="user.company_key" (ngModelChange)="onCompanyChange($event)" name="company_key"
+                    class="form-select" [disabled]="isEditMode()" required>
+              <option value="" disabled>Select a company</option>
+              <option *ngFor="let c of companies()" [value]="c.key">{{ c.name }}</option>
+            </select>
+            <span *ngIf="isEditMode()" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+              A user's company can't be changed after creation.
+            </span>
+          </div>
+        </div>
+
+        <!-- Personal details -->
+        <h3 class="user-form-section">Personal details</h3>
+        <div class="form-grid" style="margin-bottom: 28px;">
+          <div class="form-group">
+            <label class="form-label">Full name *</label>
+            <input type="text" [(ngModel)]="user.name" name="name" class="form-input" placeholder="e.g. Anand Kumar" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email address *</label>
+            <input type="email" [(ngModel)]="user.email" name="email" class="form-input" placeholder="e.g. anand@acme.com" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone number</label>
+            <input type="tel" [(ngModel)]="user.phone" name="phone" class="form-input" placeholder="e.g. +91 98765 43210">
+          </div>
+        </div>
+
+        <!-- Work details -->
+        <h3 class="user-form-section">Work details</h3>
+        <div class="form-grid" style="margin-bottom: 28px;">
+          <div class="form-group">
+            <label class="form-label">Role</label>
+            <select [(ngModel)]="user.role" name="role" class="form-select">
+              <option value="">Select a role</option>
+              <option *ngFor="let r of roles" [value]="r">{{ r }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <input type="text" [(ngModel)]="user.department" name="department" class="form-input" placeholder="e.g. Sales, Teaching, IT">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Account status</label>
+            <select [(ngModel)]="user.status" name="status" class="form-select">
+              <option value="Active">Active</option>
+              <option value="Invited">Invited</option>
+              <option value="Suspended">Suspended</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- App access -->
+        <h3 class="user-form-section">Application access</h3>
+        <div style="margin-bottom: 28px;">
+          <p *ngIf="!user.company_key" style="font-size: 12px; color: var(--text-muted);">Select a company to see its apps.</p>
+          <p *ngIf="user.company_key && isLoadingApps()" style="font-size: 12px; color: var(--text-muted);">Loading apps...</p>
+
+          <div *ngIf="user.company_key && !isLoadingApps() && companyApps().length > 0" class="app-check-grid">
+            <label *ngFor="let app of companyApps()" class="app-check" [class.app-check-on]="selectedApps.has(app)">
+              <input type="checkbox" [checked]="selectedApps.has(app)" (change)="toggleApp(app, $any($event.target).checked)">
+              <span>{{ app }}</span>
+            </label>
+          </div>
+
+          <div *ngIf="user.company_key && !isLoadingApps()" class="form-group" style="margin-top: 14px;">
+            <label class="form-label">{{ companyApps().length ? 'Other apps (optional)' : 'Apps (comma separated)' }}</label>
+            <input type="text" [(ngModel)]="otherApps" name="otherApps" class="form-input" placeholder="e.g. Eluthukkal app, Alphabets app">
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <h3 class="user-form-section">Notes</h3>
+        <div class="form-group">
+          <textarea [(ngModel)]="user.notes" name="notes" class="form-input" rows="3" style="resize: vertical;"
+                    placeholder="Anything else to remember about this user (optional)"></textarea>
+        </div>
+
+        <div class="form-actions" style="margin-top: 32px;">
+          <button type="submit" [disabled]="isSaving()" class="btn btn-primary" style="padding: 10px 20px;">
+            {{ isSaving() ? 'Saving...' : (isEditMode() ? 'Save changes' : 'Add user') }}
+          </button>
+          <button type="button" class="btn btn-secondary" routerLink="/superadmin/users">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- RIGHT: live preview -->
+    <div class="form-panel" style="padding: 20px; position: sticky; top: 16px;">
+      <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 14px;">Preview</div>
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+        <div style="width: 44px; height: 44px; border-radius: 9999px; background: #eff6ff; color: #2563eb; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+          {{ initials() }}
+        </div>
+        <div style="min-width: 0;">
+          <div style="font-size: 14px; font-weight: 700; color: var(--text-primary); overflow-wrap: anywhere;">{{ user.name || 'New user' }}</div>
+          <div style="font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere;">{{ user.email || 'email not set' }}</div>
+        </div>
+      </div>
+
+      <dl class="user-preview-list">
+        <dt>Company</dt><dd>{{ selectedCompanyName() }}</dd>
+        <dt>Role</dt><dd>{{ user.role || '—' }}</dd>
+        <dt>Department</dt><dd>{{ user.department || '—' }}</dd>
+        <dt>Phone</dt><dd>{{ user.phone || '—' }}</dd>
+        <dt>Status</dt>
+        <dd>
+          <span class="badge" [ngClass]="user.status === 'Active' ? 'badge-green' : (user.status === 'Suspended' ? 'badge-red' : 'badge-yellow')">
+            {{ user.status }}
+          </span>
+        </dd>
+        <dt>App access</dt><dd>{{ accessString() || '—' }}</dd>
+      </dl>
+    </div>
+  </div>
+</div>

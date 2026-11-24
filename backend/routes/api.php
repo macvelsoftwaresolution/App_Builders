@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\MappingController;
 use App\Http\Controllers\Api\TenantAdminController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\SuperAdminUserController;
+use App\Http\Controllers\Api\HelpDeskController;
 
 // Auth Routes
 Route::post('/auth/login', [AuthController::class, 'login']);
@@ -29,6 +31,24 @@ Route::post('/superadmin/mappings', [MappingController::class, 'store']);
 Route::get('/superadmin/mappings/{id}', [MappingController::class, 'show']);
 Route::put('/superadmin/mappings/{id}', [MappingController::class, 'update']);
 Route::post('/superadmin/mappings/{id}/generate-codes', [MappingController::class, 'generateCodes']);
+
+// Super Admin platform-wide Users
+Route::get('/superadmin/users', [SuperAdminUserController::class, 'index']);
+Route::post('/superadmin/users', [SuperAdminUserController::class, 'store']);
+Route::get('/superadmin/users/{id}', [SuperAdminUserController::class, 'show']);
+Route::put('/superadmin/users/{id}', [SuperAdminUserController::class, 'update']);
+Route::delete('/superadmin/users/{id}', [SuperAdminUserController::class, 'destroy']);
+
+// Super Admin Contact Help: reserve codes for damaged books
+Route::get('/superadmin/help/books', [HelpDeskController::class, 'books']);
+Route::get('/superadmin/help/books/{id}/reserve', [HelpDeskController::class, 'reserveCodes']);
+Route::post('/superadmin/help/books/{id}/reserve', [HelpDeskController::class, 'generateReserve']);
+Route::delete('/superadmin/help/books/{id}/reserve', [HelpDeskController::class, 'deleteReserve']);
+Route::put('/superadmin/help/reserve/{codeId}', [HelpDeskController::class, 'markReserveCode']);
+Route::get('/superadmin/help/tickets', [HelpDeskController::class, 'tickets']);
+Route::post('/superadmin/help/tickets', [HelpDeskController::class, 'storeTicket']);
+Route::put('/superadmin/help/tickets/{id}', [HelpDeskController::class, 'updateTicket']);
+Route::post('/superadmin/help/tickets/{id}/issue', [HelpDeskController::class, 'issueReplacement']);
 
 // Profiles
 Route::get('/superadmin/profile', [ProfileController::class, 'getSuperadminProfile']);
