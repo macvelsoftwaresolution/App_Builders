@@ -78,7 +78,17 @@ export class AdminLayoutComponent implements OnInit {
   }
 
   logout() {
+<<<<<<< HEAD
     this.api.logoutAdmin();
     this.router.navigate(['/']);
+=======
+    if (this.isCompanyAdmin) {
+      this.api.logoutAdmin();
+      this.router.navigate(['/']);
+    } else {
+      // Super Admin was only viewing this company; go back without logging them out.
+      this.router.navigate(['/superadmin/tenants']);
+    }
+>>>>>>> bca1b8dfa7896f3dca3af03ab39972feaeb97c6b
   }
 }

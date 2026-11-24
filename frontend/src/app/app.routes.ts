@@ -15,8 +15,11 @@ import { superAdminAuthGuard, adminAuthGuard } from './core/guards/auth.guard';
 import { AdminLoginComponent } from './admin/login/login.component';
 import { AdminLayoutComponent } from './admin/layout/layout.component';
 import { AdminDashboardComponent } from './admin/dashboard/dashboard.component';
+<<<<<<< HEAD
 import { AdminUsersComponent } from './admin/users/users.component';
 import { AdminUserFormComponent } from './admin/users/user-form.component';
+=======
+>>>>>>> bca1b8dfa7896f3dca3af03ab39972feaeb97c6b
 import { AdminPurchaseComponent } from './admin/purchase/purchase.component';
 import { AdminProfileComponent } from './admin/profile/profile.component';
 
@@ -50,11 +53,19 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: AdminDashboardComponent },
+<<<<<<< HEAD
       // Company Admin users: the teammate's pages (backend keeps them limited to this company).
       { path: 'users', component: AdminUsersComponent },
       { path: 'users/add', component: AdminUserFormComponent },
       { path: 'users/edit/:id', component: AdminUserFormComponent },
       // Contact Help: shared with Super Admin, limited to this company. The sidebar links here.
+=======
+      // Same pages as Super Admin, limited to the logged-in company (no Tenants / Property & Mapping here).
+      // (admin/users/*.component files from the teammate are kept but not routed; see merge note.)
+      { path: 'users', component: SuperAdminUsersComponent, data: { companyScope: true } },
+      { path: 'users/add', component: SuperAdminUserFormComponent, data: { companyScope: true } },
+      { path: 'users/edit/:id', component: SuperAdminUserFormComponent, data: { companyScope: true } },
+>>>>>>> bca1b8dfa7896f3dca3af03ab39972feaeb97c6b
       { path: 'help', component: SuperAdminHelpComponent, data: { companyScope: true } },
       { path: 'purchase', component: AdminPurchaseComponent },
       { path: 'profile', component: AdminProfileComponent }
