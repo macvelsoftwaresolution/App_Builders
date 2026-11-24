@@ -35,7 +35,8 @@ export class SuperAdminMappingFormComponent implements OnInit {
     language: 'English',
     qr_enabled: true,
     qr_destination: 'Application link',
-    company_key: ''
+    company_key: '',
+    custom_qr_image: ''
   };
 
   constructor(
@@ -69,7 +70,8 @@ export class SuperAdminMappingFormComponent implements OnInit {
           language: 'English',
           qr_enabled: true,
           qr_destination: 'Application link',
-          company_key: this.api.activeTenantKey() || ''
+          company_key: this.api.activeTenantKey() || '',
+          custom_qr_image: ''
         };
       }
     });
@@ -91,7 +93,8 @@ export class SuperAdminMappingFormComponent implements OnInit {
             language: d.language || 'English',
             qr_enabled: d.qr_enabled !== false,
             qr_destination: d.qr_destination || 'Application link',
-            company_key: d.company_key || ''
+            company_key: d.company_key || '',
+            custom_qr_image: d.custom_qr_image || ''
           };
           if (res.codes && res.codes.length > 0) {
             this.generatedCodes.set(res.codes);
@@ -169,14 +172,13 @@ export class SuperAdminMappingFormComponent implements OnInit {
   }
 
   exportCodesCsv() {
-    const rows = ['Code,Application,Tenant,GeneratedDate'];
-    const appName = this.editModel.name || 'Application';
-    const tenant = this.editModel.company_key || 'Workspace';
-    const now = new Date().toISOString();
+    const appName = this.editModel.name || 'app';
+    const rows = ['Scratch Code,Application,Status,Generated Date'];
+    const now = new Date().toISOString().split('T')[0];
 
-    this.generatedCodes().forEach(c => {
-      rows.push(`"${c}","${appName}","${tenant}","${now}"`);
-    });
+    for (const code of this.generatedCodes()) {
+      rows.push(`"${code}","${appName}","Active","${now}"`);
+    }
 
     const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -185,6 +187,34 @@ export class SuperAdminMappingFormComponent implements OnInit {
     a.download = `scratch_codes_${appName.toLowerCase().replace(/\s+/g, '_')}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  // QR Upload Handler
+  onQrFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files[0]) {
+      const file = input.files[0];
+      if (!file.type.startsWith('image/')) {
+        this.errorMsg.set('Please select a valid image file (PNG, JPG, SVG, WebP).');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        this.errorMsg.set('QR code image size must be less than 5MB.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.editModel.custom_qr_image = reader.result as string;
+        this.successMsg.set('Custom QR Code uploaded successfully! Click "Save mapping details" to apply.');
+        this.errorMsg.set('');
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeCustomQr() {
+    this.editModel.custom_qr_image = '';
+    this.successMsg.set('Custom QR removed. Default live QR code restored.');
   }
 
   getQrSvg(): SafeHtml {
@@ -218,6 +248,17 @@ export class SuperAdminMappingFormComponent implements OnInit {
       </svg>
     `;
     return this.sanitizer.bypassSecurityTrustHtml(svgString);
+  }
+
+  downloadQr() {
+    if (this.editModel.custom_qr_image) {
+      const a = document.createElement('a');
+      a.href = this.editModel.custom_qr_image;
+      a.download = `qr_${this.editModel.name.toLowerCase().replace(/\s+/g, '_')}.png`;
+      a.click();
+    } else {
+      this.downloadQrSvg();
+    }
   }
 
   downloadQrSvg() {

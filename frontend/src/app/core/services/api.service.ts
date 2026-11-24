@@ -43,6 +43,7 @@ export interface AppMapping {
   qr_enabled: boolean;
   qr_destination?: string;
   language?: string;
+  custom_qr_image?: string;
 }
 
 export interface TenantUser {

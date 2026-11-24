@@ -190,7 +190,8 @@ class MappingController extends Controller
             'scratch_codes' => [$scratch],
             'qr_enabled' => $request->boolean('qr_enabled', true),
             'qr_destination' => $request->input('qr_destination', 'Application link'),
-            'language' => $request->input('language', 'English')
+            'language' => $request->input('language', 'English'),
+            'custom_qr_image' => $request->input('custom_qr_image', '')
         ];
 
         // Save to file
@@ -209,7 +210,7 @@ class MappingController extends Controller
     {
         $fields = $request->only([
             'name', 'app_link', 'admin_link', 'btn_label', 'content_editable',
-            'purchase_status', 'language', 'qr_enabled', 'qr_destination'
+            'purchase_status', 'language', 'qr_enabled', 'qr_destination', 'custom_qr_image'
         ]);
 
         $list = $this->getJsonDb();
