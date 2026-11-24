@@ -16,6 +16,7 @@ import { AdminLoginComponent } from './admin/login/login.component';
 import { AdminLayoutComponent } from './admin/layout/layout.component';
 import { AdminDashboardComponent } from './admin/dashboard/dashboard.component';
 import { AdminUsersComponent } from './admin/users/users.component';
+import { AdminUserFormComponent } from './admin/users/user-form.component';
 import { AdminPurchaseComponent } from './admin/purchase/purchase.component';
 import { AdminProfileComponent } from './admin/profile/profile.component';
 
@@ -50,6 +51,8 @@ export const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: AdminDashboardComponent },
       { path: 'users', component: AdminUsersComponent },
+      { path: 'users/add', component: AdminUserFormComponent },
+      { path: 'users/edit/:id', component: AdminUserFormComponent },
       { path: 'purchase', component: AdminPurchaseComponent },
       { path: 'profile', component: AdminProfileComponent }
     ]

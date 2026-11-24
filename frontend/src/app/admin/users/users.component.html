@@ -41,32 +41,9 @@
           <option value="invited">Invited</option>
         </select>
 
-        <button class="btn btn-primary" (click)="isAddModalOpen.set(true)">
+        <a routerLink="/admin/users/add" class="btn btn-primary">
           + Add user
-        </button>
-      </div>
-    </div>
-
-    <!-- Quick Add User Modal / Box -->
-    <div *ngIf="isAddModalOpen()" style="padding: 18px 20px; background: #eff6ff; border-bottom: 1px solid #bfdbfe;">
-      <h3 style="font-size: 14px; font-weight: 700; color: #1e40af; margin-bottom: 12px;">Add New Workspace User</h3>
-      <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
-        <div style="flex: 1; min-width: 160px;">
-          <label class="form-label">Full Name</label>
-          <input type="text" [(ngModel)]="newUser.name" class="form-input" placeholder="e.g. Anand Kumar">
-        </div>
-        <div style="flex: 1; min-width: 200px;">
-          <label class="form-label">Email Address</label>
-          <input type="email" [(ngModel)]="newUser.email" class="form-input" placeholder="anand@acme.com">
-        </div>
-        <div style="width: 160px;">
-          <label class="form-label">App Access</label>
-          <input type="text" [(ngModel)]="newUser.app_access" class="form-input" placeholder="App 1, App 2">
-        </div>
-        <div style="display: flex; gap: 8px;">
-          <button class="btn btn-primary" (click)="saveNewUser()">Save User</button>
-          <button class="btn btn-secondary" (click)="isAddModalOpen.set(false)">Cancel</button>
-        </div>
+        </a>
       </div>
     </div>
 
@@ -94,9 +71,9 @@
             </span>
           </td>
           <td>
-            <div style="display: flex; gap: 12px;">
-              <span (click)="viewUser(u)" style="color: var(--primary); font-size: 13px; font-weight: 600;">View</span>
-              <span (click)="deleteUser(u.id, $event)" style="color: #ef4444; font-size: 13px; font-weight: 600;">Delete</span>
+            <div style="display: flex; gap: 12px; align-items: center;">
+              <a [routerLink]="['/admin/users/edit', u.id]" style="color: var(--primary); font-size: 13px; font-weight: 600; text-decoration: none;">Edit</a>
+              <span (click)="deleteUser(u.id, $event)" style="color: #ef4444; font-size: 13px; font-weight: 600; cursor: pointer;">Delete</span>
             </div>
           </td>
         </tr>
@@ -138,7 +115,7 @@
       </div>
 
       <div>
-        <button class="btn btn-secondary">Manage access</button>
+        <a [routerLink]="['/admin/users/edit', selectedUser()?.id]" class="btn btn-secondary" style="text-decoration: none;">Manage access &rarr;</a>
       </div>
     </div>
 

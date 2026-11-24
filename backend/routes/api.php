@@ -65,5 +65,6 @@ Route::post('/admin/apps/{id}/generate-codes', [TenantAdminController::class, 'g
 // Company Admin Users
 Route::get('/admin/users', [TenantAdminController::class, 'users']);
 Route::post('/admin/users', [TenantAdminController::class, 'storeUser']);
+Route::get('/admin/users/{id}', [TenantAdminController::class, 'showUser']);
 Route::put('/admin/users/{id}', [TenantAdminController::class, 'updateUser']);
 Route::delete('/admin/users/{id}', [TenantAdminController::class, 'destroyUser']);

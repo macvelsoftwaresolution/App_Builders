@@ -388,6 +388,10 @@ export class ApiService {
     return this.http.get<{ success: boolean; data: TenantUser[]; total: number }>(url, { headers: this.getHeaders() });
   }
 
+  public getTenantUser(id: string): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/admin/users/${id}`, { headers: this.getHeaders() });
+  }
+
   public createTenantUser(payload: any): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}/admin/users`, payload, { headers: this.getHeaders() });
   }
