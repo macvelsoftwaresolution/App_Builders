@@ -61,6 +61,7 @@ export class SuperAdminMappingFormComponent implements OnInit {
         this.loadMappingDetails(+id);
       } else {
         this.isEditMode.set(false);
+        const presetTenant = this.route.snapshot.queryParamMap.get('tenant') || this.api.activeTenantKey() || '';
         this.editModel = {
           id: 0,
           name: 'New App',
@@ -70,7 +71,7 @@ export class SuperAdminMappingFormComponent implements OnInit {
           language: 'English',
           qr_enabled: true,
           qr_destination: 'Application link',
-          company_key: this.api.activeTenantKey() || '',
+          company_key: presetTenant,
           custom_qr_image: ''
         };
       }

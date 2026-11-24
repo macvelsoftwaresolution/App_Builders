@@ -261,6 +261,10 @@ export class ApiService {
     return this.http.put<{ success: boolean; data: AppMapping }>(`${this.baseUrl}/superadmin/mappings/${id}`, payload, { headers: this.getHeaders() });
   }
 
+  public deleteMapping(id: number): Observable<any> {
+    return this.http.delete<any>(`${this.baseUrl}/superadmin/mappings/${id}`, { headers: this.getHeaders() });
+  }
+
   public generateCodes(id: number, count: number, prefix?: string): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}/superadmin/mappings/${id}/generate-codes`, { count, prefix }, { headers: this.getHeaders() });
   }

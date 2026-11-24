@@ -1,7 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { ApiService, AppMapping, Company } from '../../core/services/api.service';
 
 @Component({
@@ -12,39 +12,30 @@ import { ApiService, AppMapping, Company } from '../../core/services/api.service
 })
 export class SuperAdminPropertyComponent implements OnInit {
   companies = signal<Company[]>([]);
-  selectedTenantKey = signal<string>('');
   mappings = signal<AppMapping[]>([]);
   isLoading = signal(true);
 
-  constructor(public api: ApiService, private router: Router) {}
+  constructor(
+    public api: ApiService, 
+    private router: Router
+  ) {}
 
   ngOnInit() {
     this.loadCompanies();
+    this.loadMappings();
   }
 
   loadCompanies() {
     this.api.getCompanies().subscribe({
       next: (res) => {
         this.companies.set(res.data || []);
-        if (res.data && res.data.length > 0) {
-          const current = this.api.activeTenantKey() || res.data[0].key;
-          this.selectedTenantKey.set(current);
-          this.loadMappings(current);
-        } else {
-          this.loadMappings('');
-        }
       }
     });
   }
 
-  onTenantChange(key: string) {
-    this.selectedTenantKey.set(key);
-    this.loadMappings(key);
-  }
-
-  loadMappings(tenantKey: string) {
+  loadMappings() {
     this.isLoading.set(true);
-    this.api.getMappings(tenantKey).subscribe({
+    this.api.getMappings('').subscribe({
       next: (res) => {
         this.isLoading.set(false);
         this.mappings.set(res.data || []);
@@ -55,13 +46,28 @@ export class SuperAdminPropertyComponent implements OnInit {
     });
   }
 
+  getCompanyName(key?: string): string {
+    if (!key) return 'Default Platform';
+    const c = this.companies().find(comp => comp.key === key);
+    return c ? c.name : key;
+  }
+
   goToAddMapping() {
-    // Navigates to dedicated page as requested!
     this.router.navigate(['/superadmin/property/add']);
   }
 
   goToEditMapping(mapping: AppMapping) {
-    // Navigates to dedicated page as requested!
     this.router.navigate(['/superadmin/property/edit', mapping.id]);
+  }
+
+  deleteMapping(id: number, event: Event) {
+    event.stopPropagation();
+    if (confirm('Are you sure you want to delete this application mapping?')) {
+      this.api.deleteMapping(id).subscribe({
+        next: () => {
+          this.loadMappings();
+        }
+      });
+    }
   }
 }
