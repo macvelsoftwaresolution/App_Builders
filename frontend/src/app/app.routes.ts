@@ -7,14 +7,10 @@ import { SuperAdminCompanyFormComponent } from './superadmin/tenants/company-for
 import { SuperAdminPropertyComponent } from './superadmin/property/property.component';
 import { SuperAdminMappingFormComponent } from './superadmin/property/mapping-form.component';
 import { SuperAdminProfileComponent } from './superadmin/profile/profile.component';
-<<<<<<< HEAD
-import { superAdminAuthGuard, adminAuthGuard } from './core/guards/auth.guard';
-=======
 import { SuperAdminUsersComponent } from './superadmin/users/users.component';
 import { SuperAdminUserFormComponent } from './superadmin/users/user-form.component';
 import { SuperAdminHelpComponent } from './superadmin/help/help.component';
-import { superAdminAuthGuard } from './core/guards/auth.guard';
->>>>>>> b47242bc078a1c38f497f3278a866caa44abca3b
+import { superAdminAuthGuard, adminAuthGuard } from './core/guards/auth.guard';
 
 import { AdminLoginComponent } from './admin/login/login.component';
 import { AdminLayoutComponent } from './admin/layout/layout.component';

@@ -77,6 +77,6 @@ export class AdminLayoutComponent implements OnInit {
 
   logout() {
     this.api.logoutAdmin();
-    this.router.navigate(['/admin/login']);
+    this.router.navigate(['/']);
   }
 }

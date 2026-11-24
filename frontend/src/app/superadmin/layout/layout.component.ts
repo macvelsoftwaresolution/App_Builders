@@ -23,6 +23,6 @@ export class SuperAdminLayoutComponent {
 
   logout() {
     this.api.logoutSuperadmin();
-    this.router.navigate(['/superadmin/login']);
+    this.router.navigate(['/']);
   }
 }
