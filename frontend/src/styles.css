@@ -966,3 +966,76 @@ input:checked + .slider:before {
 }
 .logout-btn:hover { background: #fef2f2; border-color: #fca5a5; }
 .logout-btn:focus-visible { outline: 2px solid #fca5a5; outline-offset: 2px; }
+
+/* ------------------------------------------------------------------
+   Dark blue sidebar (Super Admin + Company Admin).
+   Colour tokens are re-defined inside .sidebar, so inline styles that
+   use var(--text-muted), var(--primary) etc. pick up the dark theme too.
+   ------------------------------------------------------------------ */
+.sidebar {
+  --sb-bg: #0f2557;
+  --sb-bg-bottom: #0b1b42;
+  --text-primary: #ffffff;
+  --text-secondary: #c7d2ea;
+  --text-muted: #9fb0d4;
+  --text-placeholder: #8fa2cc;
+  --primary: #93c5fd;
+  --border-color: rgba(255, 255, 255, 0.14);
+  --border-light: rgba(255, 255, 255, 0.10);
+  background: linear-gradient(180deg, var(--sb-bg) 0%, var(--sb-bg-bottom) 100%);
+  border-right: none;
+  color: var(--text-secondary);
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.sidebar .brand-title { color: #ffffff; }
+.sidebar .brand-logo-icon {
+  background: #ffffff;
+  color: #0f2557;
+}
+
+.sidebar .sidebar-section-label { color: var(--text-placeholder); }
+
+.sidebar .nav-item { color: var(--text-secondary); }
+.sidebar .nav-item:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+.sidebar .nav-item.active {
+  background-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45);
+}
+.sidebar .nav-item:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.sidebar .workspace-card {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Company switcher dropdown stays light, so give it back the normal colours. */
+.sidebar .tenant-menu {
+  --text-primary: #0f172a;
+  --text-muted: #64748b;
+  --border-light: #f1f5f9;
+  --border-color: #e2e8f0;
+}
+
+.sidebar .admin-name { color: #ffffff; }
+.sidebar .admin-avatar {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+}
+
+.sidebar .logout-btn {
+  color: #fca5a5;
+  border-color: rgba(252, 165, 165, 0.45);
+}
+.sidebar .logout-btn:hover {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: #fca5a5;
+  color: #fecaca;
+}
