@@ -21,18 +21,31 @@ export class AdminUsersComponent implements OnInit {
   newUser = {
     name: '',
     email: '',
-    app_access: 'App 1, App 2',
+    app_access: '',
     status: 'Active'
   };
 
-  totalUsers = signal(248);
-  activeUsers = signal(216);
-  applicationsCount = signal(3);
+  totalUsers = signal(0);
+  activeUsers = signal(0);
+  applicationsCount = signal(0);
 
-  constructor(private api: ApiService) {}
+  constructor(public api: ApiService) {}
 
   ngOnInit() {
     this.loadUsers();
+    this.loadAppsCount();
+  }
+
+  loadAppsCount() {
+    this.api.getAdminApps().subscribe({
+      next: (res) => {
+        const count = res.data?.length || 0;
+        this.applicationsCount.set(count);
+        if (res.data && res.data.length > 0 && !this.newUser.app_access) {
+          this.newUser.app_access = res.data.map(a => a.name).join(', ');
+        }
+      }
+    });
   }
 
   loadUsers() {
@@ -42,6 +55,8 @@ export class AdminUsersComponent implements OnInit {
         this.isLoading.set(false);
         const data = res.data || [];
         this.users.set(data);
+        this.totalUsers.set(res.total ?? data.length);
+        this.activeUsers.set(data.filter(u => u.status === 'Active').length);
         if (data.length > 0 && !this.selectedUser()) {
           this.selectedUser.set(data[0]);
         }
@@ -83,7 +98,12 @@ export class AdminUsersComponent implements OnInit {
     this.api.createTenantUser(this.newUser).subscribe({
       next: () => {
         this.isAddModalOpen.set(false);
-        this.newUser = { name: '', email: '', app_access: 'App 1, App 2', status: 'Active' };
+        this.newUser = { 
+          name: '', 
+          email: '', 
+          app_access: this.newUser.app_access, 
+          status: 'Active' 
+        };
         this.loadUsers();
       }
     });

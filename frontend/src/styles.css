@@ -336,35 +336,41 @@ html, body {
 }
 
 /* KPI Cards */
-.stats-grid {
+.stats-grid, .metrics-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
+  margin-bottom: 24px;
 }
 
-.stat-card {
+.stat-card, .metric-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
 }
 
-.stat-label {
+.stat-label, .metric-label {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-muted);
   margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-.stat-value {
+.stat-value, .metric-value {
   font-size: 32px;
   font-weight: 700;
   color: var(--text-primary);
   letter-spacing: -0.03em;
-  line-height: 1;
+  line-height: 1.2;
 }
 
-.stat-note {
+.stat-note, .metric-subtext {
   font-size: 11px;
   color: var(--text-muted);
   margin-top: 8px;
@@ -373,7 +379,7 @@ html, body {
 /* App Cards */
 .app-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 380px));
   gap: 20px;
 }
 

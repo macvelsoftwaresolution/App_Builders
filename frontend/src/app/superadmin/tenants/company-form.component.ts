@@ -26,6 +26,8 @@ export class SuperAdminCompanyFormComponent implements OnInit {
     domain: '',
     email: '',
     phone: '',
+    username: '',
+    password: '',
     location: '',
     apps: '',
     admin: '',
@@ -56,6 +58,8 @@ export class SuperAdminCompanyFormComponent implements OnInit {
           domain: '',
           email: '',
           phone: '',
+          username: '',
+          password: '',
           location: '',
           apps: '',
           admin: '',
@@ -80,6 +84,8 @@ export class SuperAdminCompanyFormComponent implements OnInit {
             domain: d.domain || '',
             email: d.email || '',
             phone: d.phone || '',
+            username: d.username || d.email || d.key || '',
+            password: d.password || 'admin123',
             location: d.location || '',
             apps: Array.isArray(d.apps) ? d.apps.map(a => a.name).join(', ') : (typeof d.apps === 'string' ? d.apps : ''),
             admin: d.admin || '',
@@ -141,6 +147,17 @@ export class SuperAdminCompanyFormComponent implements OnInit {
   openTenantPortal() {
     if (this.company.key) {
       this.api.setTenant(this.company.key, this.company.name);
+      this.api.isAdminLoggedIn.set(true);
+      localStorage.setItem('admin_auth', 'true');
+      const user = {
+        id: this.company.id,
+        displayName: this.company.admin || this.company.name,
+        email: this.company.email,
+        organization: this.company.name,
+        key: this.company.key
+      };
+      this.api.currentAdminUser.set(user);
+      try { localStorage.setItem('admin_user', JSON.stringify(user)); } catch (e) {}
       this.router.navigate(['/admin/dashboard'], { queryParams: { tenant: this.company.key } });
     }
   }

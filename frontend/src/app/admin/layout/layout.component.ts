@@ -48,7 +48,35 @@ export class AdminLayoutComponent implements OnInit {
     this.activeTenantKey.set(comp.key);
     this.activeTenantName.set(comp.name);
     this.isTenantMenuOpen.set(false);
+    const user = {
+      id: comp.id,
+      displayName: comp.admin || comp.name,
+      email: comp.email,
+      organization: comp.name,
+      key: comp.key
+    };
+    this.api.currentAdminUser.set(user);
+    try { localStorage.setItem('admin_user', JSON.stringify(user)); } catch (e) {}
     // Refresh current route
     window.location.reload();
+  }
+
+  getAdminName(): string {
+    const user = this.api.currentAdminUser();
+    return user?.displayName || this.api.activeTenantName() || 'Admin';
+  }
+
+  getAdminEmail(): string {
+    return this.api.currentAdminUser()?.email || '';
+  }
+
+  getInitials(): string {
+    const name = this.getAdminName();
+    return name.split(' ').filter(n => n.length > 0).map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'AD';
+  }
+
+  logout() {
+    this.api.logoutAdmin();
+    this.router.navigate(['/admin/login']);
   }
 }

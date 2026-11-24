@@ -9,6 +9,8 @@ export interface Company {
   domain?: string;
   email?: string;
   phone?: string;
+  username?: string;
+  password?: string;
   location?: string;
   admin?: string;
   approval?: string;
@@ -144,10 +146,19 @@ export class ApiService {
   public activeTenantKey = signal<string>(localStorage.getItem('active_tenant') || '');
   public activeTenantName = signal<string>('Select Tenant');
   public isSuperadminLoggedIn = signal<boolean>(localStorage.getItem('superadmin_auth') === 'true');
+  public isAdminLoggedIn = signal<boolean>(localStorage.getItem('admin_auth') === 'true');
   public currentSuperadmin = signal<PlatformProfile | null>((() => {
     try {
       const stored = localStorage.getItem('superadmin_profile');
       return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  })());
+  public currentAdminUser = signal<any>((() => {
+    try {
+      const u = localStorage.getItem('admin_user');
+      return u ? JSON.parse(u) : null;
     } catch {
       return null;
     }
@@ -174,7 +185,7 @@ export class ApiService {
   }
 
   // Auth
-  public login(credentials: { email?: string; password?: string; role?: string }): Observable<any> {
+  public login(credentials: { email?: string; username?: string; password?: string; role?: string; tenant?: string }): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}/auth/login`, credentials, { headers: this.getHeaders() }).pipe(
       tap(res => {
         if (res.success && res.role === 'superadmin') {
@@ -182,6 +193,16 @@ export class ApiService {
           localStorage.setItem('superadmin_auth', 'true');
           if (res.user) {
             this.currentSuperadmin.set(res.user);
+          }
+        } else if (res.success && res.role === 'admin') {
+          this.isAdminLoggedIn.set(true);
+          localStorage.setItem('admin_auth', 'true');
+          if (res.tenant) {
+            this.setTenant(res.tenant, res.tenantName || res.user?.organization || res.tenant);
+          }
+          if (res.user) {
+            this.currentAdminUser.set(res.user);
+            try { localStorage.setItem('admin_user', JSON.stringify(res.user)); } catch (e) {}
           }
         }
       })
@@ -192,6 +213,13 @@ export class ApiService {
     this.isSuperadminLoggedIn.set(false);
     this.currentSuperadmin.set(null);
     localStorage.removeItem('superadmin_auth');
+  }
+
+  public logoutAdmin() {
+    this.isAdminLoggedIn.set(false);
+    this.currentAdminUser.set(null);
+    localStorage.removeItem('admin_auth');
+    localStorage.removeItem('admin_user');
   }
 
   // Companies (Super Admin)
@@ -343,6 +371,10 @@ export class ApiService {
 
   public updateApp(id: number, payload: any): Observable<{ success: boolean; data: AppMapping }> {
     return this.http.put<{ success: boolean; data: AppMapping }>(`${this.baseUrl}/admin/apps/${id}`, payload, { headers: this.getHeaders() });
+  }
+
+  public generateAdminCodes(id: number, count: number, prefix?: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/admin/apps/${id}/generate-codes`, { count, prefix }, { headers: this.getHeaders() });
   }
 
   // Admin Users (Company Admin)

@@ -12,16 +12,25 @@ import { ApiService } from '../../core/services/api.service';
 export class AdminProfileComponent implements OnInit {
   profile = {
     displayName: 'Admin',
-    email: 'admin@acme.com',
-    organization: 'Acme Technologies'
+    email: '',
+    organization: 'Company Workspace'
   };
 
   isSaving = signal(false);
   successMsg = signal('');
 
-  constructor(private api: ApiService) {}
+  constructor(public api: ApiService) {}
 
   ngOnInit() {
+    const current = this.api.currentAdminUser();
+    if (current) {
+      this.profile = {
+        displayName: current.displayName || current.admin || 'Admin',
+        email: current.email || '',
+        organization: current.organization || this.api.activeTenantName() || 'Company Workspace'
+      };
+    }
+
     this.api.getAdminProfile().subscribe({
       next: (res) => {
         if (res.data) {
@@ -36,12 +45,30 @@ export class AdminProfileComponent implements OnInit {
     this.successMsg.set('');
 
     this.api.updateAdminProfile(this.profile).subscribe({
-      next: () => {
+      next: (res) => {
         this.isSaving.set(false);
         this.successMsg.set('Profile information updated successfully!');
+        const updated = {
+          ...this.api.currentAdminUser(),
+          displayName: this.profile.displayName,
+          email: this.profile.email,
+          organization: this.profile.organization
+        };
+        this.api.currentAdminUser.set(updated);
+        try { localStorage.setItem('admin_user', JSON.stringify(updated)); } catch (e) {}
       },
       error: () => {
         this.isSaving.set(false);
+        // Fallback local save
+        const updated = {
+          ...this.api.currentAdminUser(),
+          displayName: this.profile.displayName,
+          email: this.profile.email,
+          organization: this.profile.organization
+        };
+        this.api.currentAdminUser.set(updated);
+        try { localStorage.setItem('admin_user', JSON.stringify(updated)); } catch (e) {}
+        this.successMsg.set('Profile saved locally.');
       }
     });
   }

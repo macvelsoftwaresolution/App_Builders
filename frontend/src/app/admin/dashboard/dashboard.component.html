@@ -1,81 +1,88 @@
 <div class="content-body">
-  <!-- Top Banner / Heading Matching First Screenshot -->
-  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap;">
-    <div class="page-title-group">
-      <div class="org-kicker">{{ tenantName() }}</div>
-      <h1 class="page-title">A home for all your applications.</h1>
-      <p class="page-subtitle">Manage your apps, people and permissions from one workspace.</p>
-    </div>
-
-    <div style="display: flex; gap: 12px; align-items: center;">
-      <button class="btn btn-secondary">Apps Permission</button>
-      <button class="btn btn-primary" routerLink="/admin/purchase">+ Purchase apps</button>
+  <!-- Top Welcome & Tenant Badge -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;">
+    <div>
+      <div class="org-kicker">Company Administrator Portal</div>
+      <h1 class="page-title">{{ tenantName() }}</h1>
+      <p class="page-subtitle">Manage company workspaces, assigned applications, scratch codes, and team members.</p>
     </div>
   </div>
 
-  <!-- KPI Metric Cards Matching Screenshot -->
-  <div class="stats-grid">
-    <div class="stat-card">
-      <div class="stat-label">Purchased apps</div>
-      <div class="stat-value">{{ stats().purchasedApps < 10 ? '0' + stats().purchasedApps : stats().purchasedApps }}</div>
-      <div class="stat-note" style="color: var(--text-muted);">All applications active</div>
+  <!-- Metric / Overview Cards -->
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">Purchased apps</div>
+      <div class="metric-value">{{ stats().purchasedApps }}</div>
+      <div class="metric-subtext">Active workspace licenses</div>
     </div>
 
-    <div class="stat-card">
-      <div class="stat-label">Total users</div>
-      <div class="stat-value">{{ stats().totalUsers }}</div>
-      <div class="stat-note" style="color: #15803d; font-weight: 500;">{{ stats().userMonthChange }}</div>
+    <div class="metric-card">
+      <div class="metric-label">Total users</div>
+      <div class="metric-value">{{ stats().totalUsers }}</div>
+      <div class="metric-subtext">{{ stats().userMonthChange }}</div>
     </div>
 
-    <div class="stat-card">
-      <div class="stat-label">Active users</div>
-      <div class="stat-value">{{ stats().activeUsers }}</div>
-      <div class="stat-note" style="color: var(--text-muted);">{{ stats().activeTeamPercentage }}</div>
+    <div class="metric-card">
+      <div class="metric-label">Active users</div>
+      <div class="metric-value">{{ stats().activeUsers }}</div>
+      <div class="metric-subtext">{{ stats().activeTeamPercentage }}</div>
     </div>
   </div>
 
-  <!-- Application Overview Section Matching Screenshot -->
-  <div>
+  <!-- App Cards Section -->
+  <div style="margin-bottom: 32px;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
       <div>
-        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary);">Application overview</h2>
-        <p style="font-size: 12px; color: var(--text-muted);">All Application Details</p>
+        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary);">Assigned Applications ({{ apps().length }})</h2>
+        <p style="font-size: 12px; color: var(--text-muted);">Applications licensed for {{ tenantName() }}.</p>
       </div>
-      <a routerLink="/admin/purchase" style="font-size: 12px; font-weight: 600; color: var(--primary); text-decoration: none;">
-        App Purchase: App 1 &middot; App 2 &middot; App 3 &rarr;
-      </a>
     </div>
 
-    <div class="app-cards-grid">
+    <!-- Empty state if no apps -->
+    <div *ngIf="apps().length === 0" style="background: white; border: 1px dashed var(--border-color); border-radius: 12px; padding: 40px 24px; text-align: center;">
+      <h3 style="font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;">No Applications Assigned Yet</h3>
+      <p style="font-size: 12px; color: var(--text-muted);">Please contact your Platform Super Admin or purchase licenses from the App Purchase section.</p>
+    </div>
+
+    <div *ngIf="apps().length > 0" class="app-cards-grid">
       <div *ngFor="let app of apps()" class="app-card">
         <div class="app-card-header">
           <div class="app-badge-box">
             <span class="app-number">{{ app.num }}</span>
             <div class="app-title-box">
               <h3>{{ app.name }}</h3>
-              <p>{{ app.users_count || 0 }} users</p>
+              <p>{{ app.users_count || 1 }} active team users</p>
             </div>
           </div>
-          <span class="badge" [ngClass]="app.status === 'Published' ? 'badge-green' : 'badge-gray'">
+          <span class="badge" [ngClass]="app.status === 'Published' ? 'badge-green' : 'badge-yellow'">
             {{ app.status }}
           </span>
         </div>
 
-        <p class="app-desc">{{ app.desc }}</p>
+        <p class="app-desc">{{ app.desc || (app.name + ' enterprise workspace.') }}</p>
 
+        <!-- Actions -->
         <div class="app-actions">
           <button class="btn btn-primary" (click)="openApplication(app)" style="width: 100%;">
             {{ app.btn_label || 'Open Application' }} &nearr;
           </button>
           
-          <div class="app-sub-actions">
-            <button class="btn btn-secondary" (click)="openAdminPage(app)">Admin Page</button>
-            <button class="btn btn-secondary">Options &or;</button>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
+            <button class="btn btn-secondary btn-sm" (click)="openQrModal(app)">
+              📷 QR Code
+            </button>
+            <button class="btn btn-secondary btn-sm" (click)="openScratchCodesModal(app)">
+              ⚡ Scratch Codes
+            </button>
           </div>
+
+          <button *ngIf="app.admin_link" class="btn btn-secondary btn-sm" (click)="openAdminPage(app)" style="width: 100%; margin-top: 8px;">
+            Admin Console &nearr;
+          </button>
         </div>
 
         <!-- Content Editable Toggle -->
-        <div class="app-toggle-row">
+        <div class="app-toggle-row" style="margin-top: 14px;">
           <span>Content Editable</span>
           <label class="switch">
             <input type="checkbox" [checked]="app.content_editable" (change)="toggleContentEditable(app)">
@@ -86,16 +93,16 @@
     </div>
   </div>
 
-  <!-- User Details Table Preview in Dashboard -->
+  <!-- User Details Table in Dashboard -->
   <div class="table-container">
     <div class="table-header-bar">
       <div>
-        <div class="table-title">User details</div>
-        <div class="table-subtitle">View Additional Details, manage access or Delete User.</div>
+        <div class="table-title">Company Team Members ({{ users().length }})</div>
+        <div class="table-subtitle">Authorized users with access to {{ tenantName() }} applications.</div>
       </div>
 
       <div style="display: flex; gap: 12px; align-items: center;">
-        <input type="text" [(ngModel)]="userSearch" class="form-input" placeholder="Search users..." style="width: 220px; font-size: 12px; padding: 6px 10px;">
+        <input type="text" [(ngModel)]="userSearch" class="form-input" placeholder="Search members..." style="width: 220px; font-size: 12px; padding: 6px 10px;">
         <button class="btn btn-primary btn-sm" (click)="isAddUserOpen.set(true)">+ Add user</button>
       </div>
     </div>
@@ -104,16 +111,16 @@
     <div *ngIf="isAddUserOpen()" style="padding: 16px 20px; background: #f8fafc; border-bottom: 1px solid var(--border-color);">
       <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
         <div style="flex: 1; min-width: 160px;">
-          <label style="font-size: 11px; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 4px;">User Name</label>
+          <label style="font-size: 11px; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 4px;">User Name *</label>
           <input type="text" [(ngModel)]="newUser.name" class="form-input" placeholder="e.g. Senthil Nathan">
         </div>
         <div style="flex: 1; min-width: 200px;">
-          <label style="font-size: 11px; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 4px;">Email Address</label>
+          <label style="font-size: 11px; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 4px;">Email Address *</label>
           <input type="email" [(ngModel)]="newUser.email" class="form-input" placeholder="senthil@company.com">
         </div>
-        <div style="width: 160px;">
+        <div style="width: 200px;">
           <label style="font-size: 11px; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 4px;">App Access</label>
-          <input type="text" [(ngModel)]="newUser.app_access" class="form-input" placeholder="App 1, App 2">
+          <input type="text" [(ngModel)]="newUser.app_access" class="form-input" placeholder="e.g. Eluthukkal app">
         </div>
         <div style="display: flex; gap: 8px;">
           <button class="btn btn-primary" (click)="saveNewUser()">Save User</button>
@@ -122,42 +129,170 @@
       </div>
     </div>
 
-    <table class="data-table">
+    <!-- Empty state if no users -->
+    <div *ngIf="filteredUsers.length === 0" style="padding: 32px; text-align: center; color: var(--text-muted); font-size: 13px;">
+      No team users registered for this workspace yet. Click <strong>+ Add user</strong> above to add members.
+    </div>
+
+    <table *ngIf="filteredUsers.length > 0" class="data-table">
       <thead>
         <tr>
-          <th>Name / User ID</th>
-          <th>Email address</th>
-          <th>App access</th>
+          <th>User / Name</th>
+          <th>Email Address</th>
+          <th>App Access</th>
           <th>Status</th>
-          <th>Actions</th>
+          <th>Action</th>
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let u of filteredUsers">
+        <tr *ngFor="let user of filteredUsers">
           <td>
-            <div class="table-user-name">{{ u.name }}</div>
-            <div class="table-user-id">{{ u.id }}</div>
+            <div style="font-weight: 600; color: var(--text-primary);">{{ user.name }}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">{{ user.id }}</div>
           </td>
-          <td>{{ u.email }}</td>
-          <td>{{ u.app_access }}</td>
+          <td>{{ user.email }}</td>
           <td>
-            <span class="badge" [ngClass]="u.status === 'Active' ? 'badge-green' : 'badge-yellow'">
-              {{ u.status }}
+            <span class="badge badge-blue">{{ user.app_access }}</span>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="user.status === 'Active' ? 'badge-green' : 'badge-yellow'">
+              {{ user.status }}
             </span>
           </td>
           <td>
-            <div style="display: flex; gap: 12px;">
-              <a routerLink="/admin/users" style="color: var(--primary); text-decoration: none; font-size: 12px; font-weight: 600;">View</a>
-              <span (click)="deleteUser(u.id)" style="color: #ef4444; cursor: pointer; font-size: 12px; font-weight: 600;">Delete</span>
-            </div>
+            <button class="btn btn-secondary btn-sm" (click)="deleteUser(user.id)" style="color: #ef4444; border-color: #fecaca;">
+              Delete
+            </button>
           </td>
         </tr>
       </tbody>
     </table>
   </div>
+</div>
 
-  <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); padding: 8px 0;">
-    <span>{{ tenantName() }} workspace</span>
-    <span>Access is managed by your organization administrator.</span>
+<!-- ========================================================================= -->
+<!-- 1. QR CODE MODAL DIALOG -->
+<!-- ========================================================================= -->
+<div *ngIf="isQrModalOpen() && selectedQrApp()" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: flex; align-items: center; justify-content: center; z-index: 100; backdrop-filter: blur(2px); padding: 20px;">
+  <div style="background: white; border-radius: 16px; width: 100%; max-width: 420px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); text-align: center; position: relative;">
+    
+    <!-- Modal Header -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+      <div style="text-align: left;">
+        <h3 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 2px;">
+          {{ selectedQrApp()?.name }} - QR Code
+        </h3>
+        <p style="font-size: 11px; color: var(--text-muted);">
+          Scannable access for team members and students
+        </p>
+      </div>
+      <button (click)="closeQrModal()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted);">&times;</button>
+    </div>
+
+    <!-- Alert / Status message -->
+    <div *ngIf="qrMessage()" style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 12px; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px;">
+      {{ qrMessage() }}
+    </div>
+
+    <!-- QR Code Visual Display -->
+    <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; display: inline-flex; align-items: center; justify-content: center; min-width: 180px; min-height: 180px; margin-bottom: 16px;">
+      <!-- Custom uploaded QR -->
+      <img *ngIf="selectedQrApp()?.custom_qr_image" [src]="selectedQrApp()?.custom_qr_image" alt="QR Code" style="max-width: 170px; max-height: 170px; object-fit: contain; border-radius: 6px;">
+      <!-- Auto Live SVG QR -->
+      <div *ngIf="!selectedQrApp()?.custom_qr_image" [innerHTML]="getQrSvg()"></div>
+    </div>
+
+    <!-- Hidden file input for custom QR -->
+    <input #adminQrInput type="file" (change)="onQrFileSelected($event)" accept="image/*" style="display: none;">
+
+    <!-- Action Buttons -->
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <button type="button" class="btn btn-primary btn-sm" (click)="adminQrInput.click()" style="width: 100%;">
+        📤 {{ selectedQrApp()?.custom_qr_image ? 'Replace Custom QR Image' : 'Upload Custom QR Image' }}
+      </button>
+
+      <button type="button" class="btn btn-secondary btn-sm" (click)="downloadQr()" style="width: 100%;">
+        📥 Download QR Code
+      </button>
+
+      <button *ngIf="selectedQrApp()?.custom_qr_image" type="button" class="btn btn-secondary btn-sm" (click)="removeCustomQr()" style="width: 100%; color: #dc2626; border-color: #fecaca; background: #fff5f5;">
+        Use Auto-generated QR
+      </button>
+      
+      <button type="button" class="btn btn-secondary btn-sm" (click)="closeQrModal()" style="width: 100%; margin-top: 4px;">
+        Close
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 2. SCRATCH CODES GENERATOR MODAL DIALOG -->
+<!-- ========================================================================= -->
+<div *ngIf="isScratchModalOpen() && selectedScratchApp()" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: flex; align-items: center; justify-content: center; z-index: 100; backdrop-filter: blur(2px); padding: 20px;">
+  <div style="background: white; border-radius: 16px; width: 100%; max-width: 520px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); position: relative;">
+    
+    <!-- Modal Header -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+      <div>
+        <h3 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 2px;">
+          {{ selectedScratchApp()?.name }} - Scratch Codes
+        </h3>
+        <p style="font-size: 11px; color: var(--text-muted);">
+          Generate and distribute scratch access codes for {{ tenantName() }} users
+        </p>
+      </div>
+      <button (click)="closeScratchModal()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted);">&times;</button>
+    </div>
+
+    <!-- Alert / Success message -->
+    <div *ngIf="scratchSuccessMsg()" style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 12px; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px;">
+      {{ scratchSuccessMsg() }}
+    </div>
+
+    <!-- Generator Control Bar -->
+    <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 10px; padding: 14px; margin-bottom: 16px;">
+      <div style="font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px;">
+        Batch Scratch Code Generator
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <input type="number" [(ngModel)]="scratchCount" min="1" max="500" class="form-input" style="width: 110px; padding: 8px 10px;" placeholder="Count">
+        <button type="button" class="btn btn-primary" (click)="generateScratchCodes()" [disabled]="isGeneratingCodes()" style="flex: 1;">
+          <span *ngIf="isGeneratingCodes()">Generating...</span>
+          <span *ngIf="!isGeneratingCodes()">⚡ Generate {{ scratchCount }} Codes</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Codes Display Container -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+      <span style="font-size: 12px; font-weight: 600; color: var(--text-primary);">
+        Available Codes ({{ generatedCodes().length }})
+      </span>
+      <div style="display: flex; gap: 6px;">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="copyAllCodes()" [disabled]="generatedCodes().length === 0">
+          Copy All
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="exportCodesCsv()" [disabled]="generatedCodes().length === 0">
+          Export CSV
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="generatedCodes().length > 0" style="max-height: 140px; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px;">
+      <span *ngFor="let c of generatedCodes()" style="font-family: monospace; font-size: 11px; background: white; color: #1e40af; border: 1px solid #bfdbfe; padding: 3px 8px; border-radius: 4px;">
+        {{ c }}
+      </span>
+    </div>
+
+    <div *ngIf="generatedCodes().length === 0" style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 12px; border: 1px dashed var(--border-color); border-radius: 8px; margin-bottom: 16px;">
+      No scratch codes generated yet. Click "Generate Codes" above to create codes.
+    </div>
+
+    <div style="display: flex; justify-content: flex-end;">
+      <button type="button" class="btn btn-secondary btn-sm" (click)="closeScratchModal()">
+        Done
+      </button>
+    </div>
   </div>
 </div>
