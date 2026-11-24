@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Company;
 use App\Models\AppMapping;
 use App\Models\TenantUser;
+use Illuminate\Support\Facades\DB;
 
 class CompanyController extends Controller
 {
@@ -87,8 +88,8 @@ class CompanyController extends Controller
                     'domain' => $c->domain,
                     'email' => $c->email,
                     'phone' => $c->phone,
-                    'username' => $c->username ?: $c->email ?: $c->key,
-                    'password' => $c->password ?: 'admin123',
+                    'username' => $c->username,
+                    'has_login' => !empty($c->username) && !empty($c->password),
                     'location' => $c->location,
                     'admin' => $c->admin,
                     'approval' => $c->approval,
@@ -172,8 +173,15 @@ class CompanyController extends Controller
         $domain = $request->input('domain', '');
         $email = $request->input('email', '');
         $phone = $request->input('phone', '');
-        $username = trim($request->input('username', '')) ?: ($email ?: $newKey);
-        $password = trim($request->input('password', '')) ?: 'admin123';
+        // Company Admin login credentials are required: they are the only way the company signs in.
+        $username = trim((string) $request->input('username', ''));
+        $password = (string) $request->input('password', '');
+        if ($error = $this->credentialError($username, $password, true)) {
+            return response()->json(['success' => false, 'error' => $error], 422);
+        }
+        if (Company::where('key', $newKey)->exists()) {
+            return response()->json(['success' => false, 'error' => "A company named \"{$name}\" already exists."], 422);
+        }
         $location = $request->input('location', '');
         $admin = $request->input('admin', '');
         $assignedAppsStr = $request->input('apps', '');
@@ -223,7 +231,7 @@ class CompanyController extends Controller
         }
 
         $newUser = [
-            'id' => 'USR-001',
+            'id' => TenantUser::nextId(),
             'company_key' => $newKey,
             'name' => $admin ?: ($name . ' Admin'),
             'email' => $email ?: "admin@{$newKey}.com",
@@ -255,8 +263,10 @@ class CompanyController extends Controller
             'users' => [$newUser]
         ];
 
-        // Save to Database if driver available
+        // Save to the database in one transaction, so a failure never leaves a half-created company.
+        // (Previously a failure silently fell back to companies.json, where the company could not log in.)
         try {
+            $company = DB::transaction(function () use ($newId, $newKey, $name, $domain, $email, $phone, $username, $password, $location, $admin, $companyData, $generatedApps, $newUser) {
             $company = Company::create([
                 'id' => $newId,
                 'key' => $newKey,
@@ -278,16 +288,37 @@ class CompanyController extends Controller
             }
             TenantUser::create($newUser);
 
+                return $company;
+            });
+
             $company->load(['apps', 'users']);
             return response()->json(['success' => true, 'data' => $company], 201);
         } catch (\Throwable $e) {
-            // Fallback to JSON file storage
-            $list = $this->getJsonDb();
-            $list[] = $companyData;
-            $this->saveJsonDb($list);
-
-            return response()->json(['success' => true, 'data' => $companyData], 201);
+            report($e);
+            return response()->json(['success' => false, 'error' => 'Could not save the company: ' . $e->getMessage()], 500);
         }
+    }
+
+    /** @return string|null an error message, or null when the credentials are acceptable */
+    private function credentialError(string $username, string $password, bool $passwordRequired, ?string $ignoreKey = null): ?string
+    {
+        if ($username === '') {
+            return 'Company Username is required.';
+        }
+        if (!preg_match('/^[A-Za-z0-9._@-]{3,50}$/', $username)) {
+            return 'Company Username must be 3-50 characters: letters, numbers, dot, underscore, @ or hyphen. No spaces.';
+        }
+        $taken = Company::findByUsername($username);
+        if ($taken && $taken->key !== $ignoreKey) {
+            return "The username \"{$username}\" is already used by another company.";
+        }
+        if ($passwordRequired && $password === '') {
+            return 'Company Password is required.';
+        }
+        if ($password !== '' && strlen($password) < 6) {
+            return 'Company Password must be at least 6 characters.';
+        }
+        return null;
     }
 
     public function update(Request $request, $key)
@@ -295,9 +326,22 @@ class CompanyController extends Controller
         try {
             $company = Company::where('key', $key)->orWhere('id', $key)->first();
             if ($company) {
-                $company->update($request->only([
+                $fields = $request->only([
                     'name', 'domain', 'email', 'phone', 'username', 'password', 'location', 'admin', 'approval', 'policy', 'stats'
-                ]));
+                ]);
+                // A blank password on edit means "keep the current password".
+                if (!isset($fields['password']) || $fields['password'] === '') {
+                    unset($fields['password']);
+                }
+                if (array_key_exists('username', $fields) || isset($fields['password'])) {
+                    $username = trim($fields['username'] ?? $company->username ?? '');
+                    $fields['username'] = $username;
+                    $needPassword = empty($company->password);
+                    if ($error = $this->credentialError($username, $fields['password'] ?? '', $needPassword, $company->key)) {
+                        return response()->json(['success' => false, 'error' => $error], 422);
+                    }
+                }
+                $company->update($fields);
                 $company->load(['apps', 'users']);
                 return response()->json(['success' => true, 'data' => $company]);
             }

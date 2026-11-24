@@ -945,3 +945,24 @@ input:checked + .slider:before {
   border-color: #fecaca;
 }
 .btn-danger-outline:disabled { color: var(--text-placeholder); }
+
+/* Sidebar logout button */
+.logout-btn {
+  width: 100%;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: none;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-md);
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.logout-btn:hover { background: #fef2f2; border-color: #fca5a5; }
+.logout-btn:focus-visible { outline: 2px solid #fca5a5; outline-offset: 2px; }

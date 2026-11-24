@@ -1,8 +1,9 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService, Company, PlatformUser } from '../../core/services/api.service';
+import { CompanyScope, companyScope } from '../../core/services/company-scope';
 
 @Component({
   selector: 'app-superadmin-users',
@@ -24,13 +25,24 @@ export class SuperAdminUsersComponent implements OnInit {
   successMessage = signal('');
 
   private searchTimer?: ReturnType<typeof setTimeout>;
+  readonly scope: CompanyScope;
 
-  constructor(private api: ApiService, private router: Router) {}
+  constructor(private api: ApiService, private router: Router, route: ActivatedRoute) {
+    this.scope = companyScope(route, api);
+  }
 
   ngOnInit() {
-    this.api.getCompanies().subscribe({
-      next: (res) => this.companies.set(res.data || [])
-    });
+    if (this.scope.scoped) {
+      // Company Admin: only their own company, never the list of other companies.
+      this.companyFilter = this.scope.companyKey || '__none__';
+      if (this.scope.companyKey) {
+        this.companies.set([{ id: '', key: this.scope.companyKey, name: this.scope.companyName || '' } as Company]);
+      }
+    } else {
+      this.api.getCompanies().subscribe({
+        next: (res) => this.companies.set(res.data || [])
+      });
+    }
     this.loadUsers();
   }
 
@@ -59,8 +71,8 @@ export class SuperAdminUsersComponent implements OnInit {
   }
 
   openAddPage() {
-    const queryParams = this.companyFilter !== 'all' ? { company: this.companyFilter } : {};
-    this.router.navigate(['/superadmin/users/add'], { queryParams });
+    const queryParams = !this.scope.scoped && this.companyFilter !== 'all' ? { company: this.companyFilter } : {};
+    this.router.navigate([`${this.scope.base}/users/add`], { queryParams });
   }
 
   goToAddCompany() {
@@ -68,7 +80,7 @@ export class SuperAdminUsersComponent implements OnInit {
   }
 
   openEditPage(user: PlatformUser) {
-    this.router.navigate(['/superadmin/users/edit', user.id]);
+    this.router.navigate([`${this.scope.base}/users/edit`, user.id]);
   }
 
   deleteUser(user: PlatformUser) {

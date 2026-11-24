@@ -26,9 +26,19 @@ class Company extends Model
         'stats'
     ];
 
+    // Never send the password (even hashed) to the browser.
+    protected $hidden = ['password'];
+
     protected $casts = [
         'stats' => 'array',
+        'password' => 'hashed',
     ];
+
+    /** Company Admin login lookup: usernames are matched case-insensitively. */
+    public static function findByUsername(string $username): ?self
+    {
+        return static::whereRaw('lower(username) = ?', [mb_strtolower(trim($username))])->first();
+    }
 
     public function apps()
     {

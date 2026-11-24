@@ -84,8 +84,9 @@ export class SuperAdminCompanyFormComponent implements OnInit {
             domain: d.domain || '',
             email: d.email || '',
             phone: d.phone || '',
-            username: d.username || d.email || d.key || '',
-            password: d.password || 'admin123',
+            username: d.username || '',
+            // Passwords are never sent back from the server; blank here means "keep current password".
+            password: '',
             location: d.location || '',
             apps: Array.isArray(d.apps) ? d.apps.map(a => a.name).join(', ') : (typeof d.apps === 'string' ? d.apps : ''),
             admin: d.admin || '',
@@ -104,6 +105,19 @@ export class SuperAdminCompanyFormComponent implements OnInit {
   saveCompany() {
     if (!this.company.name.trim()) {
       this.errorMessage.set('Company Name is required.');
+      return;
+    }
+    this.company.username = this.company.username.trim();
+    if (!/^[A-Za-z0-9._@-]{3,50}$/.test(this.company.username)) {
+      this.errorMessage.set('Company Username is required: 3-50 characters, letters, numbers, dot, underscore, @ or hyphen. No spaces.');
+      return;
+    }
+    if (!this.isEditMode() && !this.company.password) {
+      this.errorMessage.set('Company Password is required so the company can log in.');
+      return;
+    }
+    if (this.company.password && this.company.password.length < 6) {
+      this.errorMessage.set('Company Password must be at least 6 characters.');
       return;
     }
 

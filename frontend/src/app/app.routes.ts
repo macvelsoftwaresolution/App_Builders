@@ -15,8 +15,11 @@ import { superAdminAuthGuard, adminAuthGuard } from './core/guards/auth.guard';
 import { AdminLoginComponent } from './admin/login/login.component';
 import { AdminLayoutComponent } from './admin/layout/layout.component';
 import { AdminDashboardComponent } from './admin/dashboard/dashboard.component';
+<<<<<<< HEAD
+=======
 import { AdminUsersComponent } from './admin/users/users.component';
 import { AdminUserFormComponent } from './admin/users/user-form.component';
+>>>>>>> 230f22e4cf133a181ddf1b4296e3ec981c6e1471
 import { AdminPurchaseComponent } from './admin/purchase/purchase.component';
 import { AdminProfileComponent } from './admin/profile/profile.component';
 
@@ -50,9 +53,17 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: AdminDashboardComponent },
+<<<<<<< HEAD
+      // Same pages as Super Admin, limited to the logged-in company (no Tenants / Property & Mapping here).
+      { path: 'users', component: SuperAdminUsersComponent, data: { companyScope: true } },
+      { path: 'users/add', component: SuperAdminUserFormComponent, data: { companyScope: true } },
+      { path: 'users/edit/:id', component: SuperAdminUserFormComponent, data: { companyScope: true } },
+      { path: 'help', component: SuperAdminHelpComponent, data: { companyScope: true } },
+=======
       { path: 'users', component: AdminUsersComponent },
       { path: 'users/add', component: AdminUserFormComponent },
       { path: 'users/edit/:id', component: AdminUserFormComponent },
+>>>>>>> 230f22e4cf133a181ddf1b4296e3ec981c6e1471
       { path: 'purchase', component: AdminPurchaseComponent },
       { path: 'profile', component: AdminProfileComponent }
     ]

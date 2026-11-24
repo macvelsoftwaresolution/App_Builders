@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use App\Models\Company;
 use App\Models\PlatformProfile;
 
@@ -11,13 +12,13 @@ class AuthController extends Controller
 {
     public function login(Request $request)
     {
-        $email = trim($request->input('email', $request->input('username', '')));
-        $password = trim($request->input('password', ''));
+        $email = trim((string) ($request->input('email') ?? $request->input('username') ?? ''));
+        $password = trim((string) $request->input('password', ''));
         $role = $request->input('role', '');
 
         // 1. Super Admin Authentication
         if ($role === 'superadmin' || strcasecmp($email, 'superadmin@nexora.app') === 0) {
-            if ($password && $password !== 'admin123') {
+            if ($password !== 'admin123') {
                 return response()->json([
                     'success' => false,
                     'error' => 'Invalid Super Admin credentials'
@@ -50,69 +51,24 @@ class AuthController extends Controller
             ]);
         }
 
-        // 2. Company / Tenant Admin Authentication
-        $identifier = $email;
-        $tenantParam = trim($request->input('tenant', $request->header('X-Tenant-Key', '')));
-        $company = null;
+        // 2. Company Admin Authentication.
+        // Only the Company Username + Company Password set on the Tenant registration form are accepted.
+        $username = trim((string) ($request->input('username') ?? $request->input('email') ?? ''));
+        $plainPassword = (string) $request->input('password', '');
 
-        // Try SQLite DB
-        try {
-            if ($tenantParam) {
-                $company = Company::where('key', $tenantParam)->orWhere('id', $tenantParam)->first();
-            }
-            if (!$company && $identifier) {
-                $company = Company::where('username', $identifier)
-                    ->orWhere('email', $identifier)
-                    ->orWhere('key', $identifier)
-                    ->orWhere('id', $identifier)
-                    ->orWhere('domain', $identifier)
-                    ->orWhere('admin', $identifier)
-                    ->orWhere('name', $identifier)
-                    ->first();
-            }
-            if (!$company && empty($identifier) && empty($tenantParam)) {
-                $company = Company::first();
-            }
-        } catch (\Throwable $e) {}
-
-        // Fallback to companies.json
-        if (!$company) {
-            $path = storage_path('app/companies.json');
-            $list = file_exists($path) ? (json_decode(file_get_contents($path), true) ?: []) : [];
-            foreach ($list as $c) {
-                if ($tenantParam && (($c['key'] ?? '') === $tenantParam || ($c['id'] ?? '') === $tenantParam)) {
-                    $company = (object)$c;
-                    break;
-                }
-                if ($identifier && (
-                    strcasecmp($c['username'] ?? '', $identifier) === 0 ||
-                    strcasecmp($c['email'] ?? '', $identifier) === 0 ||
-                    strcasecmp($c['key'] ?? '', $identifier) === 0 ||
-                    strcasecmp($c['id'] ?? '', $identifier) === 0 ||
-                    strcasecmp($c['domain'] ?? '', $identifier) === 0 ||
-                    strcasecmp($c['admin'] ?? '', $identifier) === 0 ||
-                    strcasecmp($c['name'] ?? '', $identifier) === 0
-                )) {
-                    $company = (object)$c;
-                    break;
-                }
-            }
+        if ($username === '' || $plainPassword === '') {
+            return response()->json(['success' => false, 'error' => 'Enter your company username and password.'], 422);
         }
 
-        if (!$company) {
-            return response()->json([
-                'success' => false,
-                'error' => 'Company user "' . ($identifier ?: $tenantParam) . '" not found. Please verify your company username.'
-            ], 404);
+        $company = Company::findByUsername($username);
+
+        // Same message for unknown username and wrong password, so usernames can't be guessed.
+        if (!$company || empty($company->password) || !Hash::check($plainPassword, $company->password)) {
+            return response()->json(['success' => false, 'error' => 'Incorrect company username or password.'], 401);
         }
 
-        // Validate password against company's configured password (or default admin123)
-        $expectedPassword = (is_array($company) ? ($company['password'] ?? '') : ($company->password ?? '')) ?: 'admin123';
-        if ($password !== $expectedPassword) {
-            return response()->json([
-                'success' => false,
-                'error' => 'Incorrect password for company user: ' . ($identifier ?: $company->name)
-            ], 401);
+        if (($company->approval ?? 'Approved') !== 'Approved') {
+            return response()->json(['success' => false, 'error' => 'This company is not approved to access the platform yet.'], 403);
         }
 
         return response()->json([
@@ -122,9 +78,10 @@ class AuthController extends Controller
             'tenantName' => $company->name,
             'token' => 'tenant-token-' . bin2hex(random_bytes(16)),
             'user' => [
-                'id' => $company->id ?? 'CMP-001',
+                'id' => $company->id,
                 'displayName' => $company->admin ?: $company->name,
-                'email' => $company->email ?: $identifier,
+                'username' => $company->username,
+                'email' => $company->email ?: '',
                 'organization' => $company->name,
                 'key' => $company->key,
                 'domain' => $company->domain ?? '',

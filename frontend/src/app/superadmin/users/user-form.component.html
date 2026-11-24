@@ -1,7 +1,7 @@
 <div class="content-body">
   <!-- Back link & breadcrumb -->
   <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 8px;">
-    <a routerLink="/superadmin/users" style="color: var(--primary); text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 4px;">
+    <a [routerLink]="scope.base + '/users'" style="color: var(--primary); text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 4px;">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <line x1="19" y1="12" x2="5" y2="12"></line>
         <polyline points="12 19 5 12 12 5"></polyline>
@@ -25,7 +25,7 @@
   </div>
 
   <!-- No companies: users must belong to one -->
-  <div *ngIf="!isLoading() && !isEditMode() && companiesLoaded() && companies().length === 0" class="form-panel empty-state">
+  <div *ngIf="!scope.scoped && !isLoading() && !isEditMode() && companiesLoaded() && companies().length === 0" class="form-panel empty-state">
     <div class="empty-title">Register a company first</div>
     <p class="empty-desc">Every user belongs to a company. Add a company under Tenants, then come back to add its users.</p>
     <button class="btn btn-primary" routerLink="/superadmin/tenants/add">+ Add company</button>
@@ -45,7 +45,8 @@
       </div>
 
       <form (ngSubmit)="saveUser()" novalidate>
-        <!-- Company -->
+        <!-- Company (Super Admin only; a Company Admin always adds to their own company) -->
+        <ng-container *ngIf="!scope.scoped">
         <h3 class="user-form-section">Company</h3>
         <div class="form-grid" style="margin-bottom: 28px;">
           <div class="form-group col-full">
@@ -60,6 +61,7 @@
             </span>
           </div>
         </div>
+        </ng-container>
 
         <!-- Personal details -->
         <h3 class="user-form-section">Personal details</h3>
@@ -132,7 +134,7 @@
           <button type="submit" [disabled]="isSaving()" class="btn btn-primary" style="padding: 10px 20px;">
             {{ isSaving() ? 'Saving...' : (isEditMode() ? 'Save changes' : 'Add user') }}
           </button>
-          <button type="button" class="btn btn-secondary" routerLink="/superadmin/users">Cancel</button>
+          <button type="button" class="btn btn-secondary" [routerLink]="scope.base + '/users'">Cancel</button>
         </div>
       </form>
     </div>

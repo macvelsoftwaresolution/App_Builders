@@ -21,7 +21,7 @@ export class AdminLoginComponent {
   login() {
     this.errorMessage.set('');
     if (!this.identifier.trim()) {
-      this.errorMessage.set('Please enter your company username or email.');
+      this.errorMessage.set('Please enter your company username.');
       return;
     }
     if (!this.password) {

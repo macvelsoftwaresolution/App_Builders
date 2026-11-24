@@ -18,13 +18,16 @@ class HelpDeskController extends Controller
     public const ISSUE_TYPES = ['Damaged book', 'Scratch code not readable', 'Code not working', 'Other'];
 
     /** Books with printed-code and reserve-code counts. */
-    public function books()
+    public function books(Request $request)
     {
+        $companyKey = $request->query('company');
         $reserve = ReserveCode::select('mapping_id', 'status', DB::raw('count(*) as total'))
             ->groupBy('mapping_id', 'status')->get()
             ->groupBy('mapping_id');
 
-        $books = collect($this->allBooks())->map(function ($b) use ($reserve) {
+        $books = collect($this->allBooks())
+            ->when($companyKey, fn ($c) => $c->filter(fn ($b) => ($b['company_key'] ?? null) === $companyKey))
+            ->map(function ($b) use ($reserve) {
             $rows = $reserve->get($b['id'], collect());
             $available = (int) ($rows->firstWhere('status', 'Available')->total ?? 0);
             $issued = (int) ($rows->firstWhere('status', 'Issued')->total ?? 0);
@@ -150,7 +153,9 @@ class HelpDeskController extends Controller
 
     public function tickets(Request $request)
     {
-        $query = HelpTicket::query()->orderBy('created_at', 'desc');
+        $companyKey = $request->query('company');
+        $scoped = fn () => HelpTicket::query()->when($companyKey, fn ($q) => $q->where('company_key', $companyKey));
+        $query = $scoped()->orderBy('created_at', 'desc');
 
         if (($status = $request->query('status')) && $status !== 'all') {
             $query->where('status', $status);
@@ -170,9 +175,9 @@ class HelpDeskController extends Controller
             'success' => true,
             'data' => $query->get(),
             'summary' => [
-                'open' => HelpTicket::where('status', 'Open')->count(),
-                'resolved' => HelpTicket::where('status', 'Resolved')->count(),
-                'total' => HelpTicket::count(),
+                'open' => $scoped()->where('status', 'Open')->count(),
+                'resolved' => $scoped()->where('status', 'Resolved')->count(),
+                'total' => $scoped()->count(),
             ],
         ]);
     }

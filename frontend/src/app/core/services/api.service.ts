@@ -144,7 +144,7 @@ export class ApiService {
   private readonly baseUrl = 'http://localhost:8000/api';
 
   public activeTenantKey = signal<string>(localStorage.getItem('active_tenant') || '');
-  public activeTenantName = signal<string>('Select Tenant');
+  public activeTenantName = signal<string>(localStorage.getItem('active_tenant_name') || 'Select Tenant');
   public isSuperadminLoggedIn = signal<boolean>(localStorage.getItem('superadmin_auth') === 'true');
   public isAdminLoggedIn = signal<boolean>(localStorage.getItem('admin_auth') === 'true');
   public currentSuperadmin = signal<PlatformProfile | null>((() => {
@@ -302,8 +302,9 @@ export class ApiService {
   }
 
   // Contact Help (Super Admin): reserve codes & damaged-book requests
-  public getHelpBooks(): Observable<{ success: boolean; data: HelpBook[]; issueTypes: string[] }> {
-    return this.http.get<{ success: boolean; data: HelpBook[]; issueTypes: string[] }>(`${this.baseUrl}/superadmin/help/books`);
+  public getHelpBooks(company?: string): Observable<{ success: boolean; data: HelpBook[]; issueTypes: string[] }> {
+    const q = company ? `?company=${encodeURIComponent(company)}` : '';
+    return this.http.get<{ success: boolean; data: HelpBook[]; issueTypes: string[] }>(`${this.baseUrl}/superadmin/help/books${q}`);
   }
 
   public getReserveCodes(bookId: number): Observable<{ success: boolean; data: ReserveCode[] }> {
@@ -322,8 +323,9 @@ export class ApiService {
     return this.http.put<{ success: boolean; data: ReserveCode }>(`${this.baseUrl}/superadmin/help/reserve/${codeId}`, { given, issued_to: issuedTo || null });
   }
 
-  public getHelpTickets(filters: { status?: string; search?: string } = {}): Observable<HelpTicketsResponse> {
+  public getHelpTickets(filters: { status?: string; search?: string; company?: string } = {}): Observable<HelpTicketsResponse> {
     const params: string[] = [];
+    if (filters.company) params.push(`company=${encodeURIComponent(filters.company)}`);
     if (filters.status) params.push(`status=${encodeURIComponent(filters.status)}`);
     if (filters.search) params.push(`search=${encodeURIComponent(filters.search)}`);
     return this.http.get<HelpTicketsResponse>(`${this.baseUrl}/superadmin/help/tickets${params.length ? '?' + params.join('&') : ''}`);

@@ -1,9 +1,9 @@
 <div class="content-body">
   <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
     <div class="page-title-group">
-      <div class="org-kicker">Platform Directory</div>
+      <div class="org-kicker">{{ scope.scoped ? scope.companyName : 'Platform Directory' }}</div>
       <h1 class="page-title">User Management</h1>
-      <p class="page-subtitle">View and manage users across every registered company.</p>
+      <p class="page-subtitle">{{ scope.scoped ? 'View and manage the users in your company.' : 'View and manage users across every registered company.' }}</p>
     </div>
     <button class="btn btn-primary" (click)="openAddPage()">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -38,7 +38,7 @@
       <div class="stat-label">Pending invites</div>
       <div class="stat-value">{{ summary().invited }}</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card" *ngIf="!scope.scoped">
       <div class="stat-label">Companies with users</div>
       <div class="stat-value">{{ summary().companies }}</div>
     </div>
@@ -54,7 +54,7 @@
       <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
         <input type="text" [(ngModel)]="searchQuery" (ngModelChange)="onSearchChange()" class="form-input"
                placeholder="Search name, email or ID..." style="width: 220px; font-size: 12px; padding: 6px 10px;">
-        <select [(ngModel)]="companyFilter" (ngModelChange)="loadUsers()" class="form-select" style="width: 180px; font-size: 12px; padding: 6px 10px;">
+        <select *ngIf="!scope.scoped" [(ngModel)]="companyFilter" (ngModelChange)="loadUsers()" class="form-select" style="width: 180px; font-size: 12px; padding: 6px 10px;">
           <option value="all">All companies</option>
           <option *ngFor="let c of companies()" [value]="c.key">{{ c.name }}</option>
         </select>
@@ -97,7 +97,7 @@
       <thead>
         <tr>
           <th>User</th>
-          <th>Company / Role</th>
+          <th>{{ scope.scoped ? 'Role / Department' : 'Company / Role' }}</th>
           <th>App access</th>
           <th>Status</th>
           <th>Actions</th>
@@ -117,8 +117,9 @@
             </div>
           </td>
           <td>
-            <div>{{ u.company_name }}</div>
-            <div *ngIf="u.role || u.department" class="table-user-id">
+            <div *ngIf="!scope.scoped">{{ u.company_name }}</div>
+            <div *ngIf="scope.scoped && !u.role && !u.department" style="color: var(--text-muted);">—</div>
+            <div *ngIf="u.role || u.department" [class.table-user-id]="!scope.scoped">
               {{ u.role }}<span *ngIf="u.role && u.department"> · </span>{{ u.department }}
             </div>
           </td>

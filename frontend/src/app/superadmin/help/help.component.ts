@@ -1,7 +1,9 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { ApiService, HelpBook, HelpTicket, NewHelpTicket, ReserveCode } from '../../core/services/api.service';
+import { CompanyScope, companyScope } from '../../core/services/company-scope';
 
 type Tab = 'requests' | 'reserve';
 
@@ -63,7 +65,14 @@ export class SuperAdminHelpComponent implements OnInit {
   totalAvailable = computed(() => this.books().reduce((n, b) => n + b.reserve_available, 0));
   lowStockBooks = computed(() => this.books().filter(b => b.reserve_available < LOW_STOCK));
 
-  constructor(private api: ApiService) {}
+  readonly scope: CompanyScope;
+  /** Company Admin: only their own books and requests. "__none__" matches nothing if no company is set. */
+  private readonly companyFilter: string | undefined;
+
+  constructor(private api: ApiService, route: ActivatedRoute) {
+    this.scope = companyScope(route, api);
+    this.companyFilter = this.scope.scoped ? (this.scope.companyKey || '__none__') : undefined;
+  }
 
   ngOnInit() {
     this.loadBooks();
@@ -71,7 +80,7 @@ export class SuperAdminHelpComponent implements OnInit {
   }
 
   loadBooks() {
-    this.api.getHelpBooks().subscribe({
+    this.api.getHelpBooks(this.companyFilter).subscribe({
       next: (res) => {
         this.books.set(res.data || []);
         this.issueTypes.set(res.issueTypes || []);
@@ -85,7 +94,7 @@ export class SuperAdminHelpComponent implements OnInit {
 
   loadTickets() {
     this.isLoading.set(true);
-    this.api.getHelpTickets({ status: this.statusFilter, search: this.searchQuery.trim() }).subscribe({
+    this.api.getHelpTickets({ status: this.statusFilter, search: this.searchQuery.trim(), company: this.companyFilter }).subscribe({
       next: (res) => {
         this.tickets.set(res.data || []);
         if (res.summary) this.summary.set(res.summary);
