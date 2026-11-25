@@ -166,9 +166,7 @@ class TenantAdminController extends Controller
         $query = TenantUser::where('company_key', $company->key);
 
         if ($search = $request->query('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%");
-            });
+            $query->search($search);
         }
         if (($status = $request->query('status')) && $status !== 'all') {
             $query->where('status', $status);

@@ -82,7 +82,7 @@
       </div>
       <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
         <input type="text" [(ngModel)]="searchQuery" (ngModelChange)="onSearchChange()" class="form-input"
-               placeholder="Search name, email or ID..." style="width: 220px; font-size: 12px; padding: 6px 10px;">
+               placeholder="Search name, email, ID or app..." style="width: 220px; font-size: 12px; padding: 6px 10px;">
         <select *ngIf="!scope.scoped" [(ngModel)]="companyFilter" (ngModelChange)="onCompanyChange()" class="form-select" style="width: 180px; font-size: 12px; padding: 6px 10px;">
           <option value="all">All companies</option>
           <option *ngFor="let c of companies()" [value]="c.key">{{ c.name }}</option>
