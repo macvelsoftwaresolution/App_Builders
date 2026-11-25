@@ -1,8 +1,8 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ApiService, Company, PlatformUser } from '../../core/services/api.service';
+import { ApiService, AppUserStats, Company, PlatformUser } from '../../core/services/api.service';
 import { CompanyScope, companyScope } from '../../core/services/company-scope';
 
 @Component({
@@ -21,14 +21,22 @@ export class SuperAdminUsersComponent implements OnInit {
   statusFilter = 'all';
   companyFilter = 'all';
 
+  /** Apps of the current company with their user/login counts; drives the app tabs. */
+  appStats = signal<AppUserStats[]>([]);
+  /** Selected app (mapping id) or null for all apps. Kept in the URL as ?app=. */
+  appFilter = signal<number | null>(null);
+  selectedApp = computed(() => this.appStats().find(a => a.id === this.appFilter()) || null);
+
   errorMessage = signal('');
   successMessage = signal('');
 
   private searchTimer?: ReturnType<typeof setTimeout>;
   readonly scope: CompanyScope;
 
-  constructor(private api: ApiService, private router: Router, route: ActivatedRoute) {
+  constructor(private api: ApiService, private router: Router, private route: ActivatedRoute) {
     this.scope = companyScope(route, api);
+    const app = Number(route.snapshot.queryParamMap.get('app'));
+    if (app) this.appFilter.set(app);
   }
 
   ngOnInit() {
@@ -43,7 +51,85 @@ export class SuperAdminUsersComponent implements OnInit {
         next: (res) => this.companies.set(res.data || [])
       });
     }
+    this.loadAppStats();
     this.loadUsers();
+  }
+
+  /** Apps whose own users can be pulled in (API URL + key set by the Super Admin). */
+  connectedApps = computed(() => this.appStats().filter(a => a.connected));
+  isSyncing = signal(false);
+  private autoSynced = false;
+
+  loadAppStats() {
+    this.api.getAppUserStats(this.companyFilter).subscribe({
+      next: (res) => {
+        this.appStats.set(res.data || []);
+        // Company Admin: bring in new app sign-ups each time the page opens.
+        if (this.scope.scoped && !this.autoSynced && this.connectedApps().length > 0) {
+          this.autoSynced = true;
+          this.syncAppUsers(true);
+        }
+      }
+    });
+  }
+
+  /** Pulls the users of every connected app (of the shown company) in, then reloads. */
+  syncAppUsers(quiet = false) {
+    const apps = this.connectedApps();
+    if (apps.length === 0 || this.isSyncing()) return;
+    this.isSyncing.set(true);
+    if (!quiet) {
+      this.successMessage.set('');
+      this.errorMessage.set('');
+    }
+
+    let created = 0, linked = 0, pending = apps.length;
+    const errors: string[] = [];
+    const done = () => {
+      if (--pending > 0) return;
+      this.isSyncing.set(false);
+      if (errors.length) {
+        this.errorMessage.set(`Sync problem: ${errors.join('; ')}`);
+      } else if (!quiet || created + linked > 0) {
+        this.successMessage.set(`App users synced: ${created} new, ${linked} matched existing users.`);
+      }
+      this.loadAppStatsOnly();
+      this.loadUsers();
+    };
+
+    for (const a of apps) {
+      const call = this.scope.scoped ? this.api.syncAdminAppUsers(a.id) : this.api.syncMappingUsers(a.id);
+      call.subscribe({
+        next: (res) => {
+          created += res.stats?.created || 0;
+          linked += res.stats?.linked || 0;
+          done();
+        },
+        error: (err) => {
+          errors.push(`${a.name}: ${err.error?.error || 'sync failed'}`);
+          done();
+        }
+      });
+    }
+  }
+
+  private loadAppStatsOnly() {
+    this.api.getAppUserStats(this.companyFilter).subscribe({
+      next: (res) => this.appStats.set(res.data || [])
+    });
+  }
+
+  /** Super Admin changed company: refresh the app tabs and drop an app from another company. */
+  onCompanyChange() {
+    this.selectApp(null, false);
+    this.loadAppStats();
+    this.loadUsers();
+  }
+
+  selectApp(id: number | null, reload = true) {
+    this.appFilter.set(id);
+    this.router.navigate([], { relativeTo: this.route, queryParams: { app: id }, queryParamsHandling: 'merge', replaceUrl: true });
+    if (reload) this.loadUsers();
   }
 
   loadUsers() {
@@ -51,7 +137,8 @@ export class SuperAdminUsersComponent implements OnInit {
     this.api.getPlatformUsers({
       search: this.searchQuery.trim(),
       status: this.statusFilter,
-      company: this.companyFilter
+      company: this.companyFilter,
+      app: this.appFilter()
     }).subscribe({
       next: (res) => {
         this.users.set(res.data || []);

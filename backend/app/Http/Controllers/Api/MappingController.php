@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\AppMapping;
+use App\Models\ReserveCode;
+use App\Services\AppUserSync;
 
 /**
  * Super Admin: Property & Mapping (apps/books mapped to companies).
@@ -76,7 +78,57 @@ class MappingController extends Controller
             'custom_qr_image' => $request->input('custom_qr_image') ?: null,
         ]);
 
+        if ($error = $this->applyApiSettings($request, $app)) {
+            $app->delete();
+            return $error;
+        }
+        $app->save();
+
         return response()->json(['success' => true, 'data' => $app->fresh()], 201);
+    }
+
+    /**
+     * api_url / api_key: where to read this app's own users from (see AppUserSync).
+     * An empty api_key keeps the saved one; clear_api_key=true removes it.
+     */
+    private function applyApiSettings(Request $request, AppMapping $app)
+    {
+        if ($request->exists('api_url')) {
+            $url = trim((string) $request->input('api_url'));
+            if ($url !== '' && !preg_match('#^https?://[^\s]+$#i', $url)) {
+                return response()->json(['success' => false, 'error' => 'App API URL must start with http:// or https://'], 422);
+            }
+            $app->api_url = $url !== '' ? rtrim($url, '/') : null;
+        }
+        if ($request->boolean('clear_api_key')) {
+            $app->api_key = null;
+        } elseif ($request->filled('api_key')) {
+            $app->api_key = trim((string) $request->input('api_key'));
+        }
+
+        return null;
+    }
+
+    public function syncUsers($id, AppUserSync $sync)
+    {
+        $app = AppMapping::find($id);
+        if (!$app) {
+            return response()->json(['success' => false, 'error' => 'App mapping not found'], 404);
+        }
+
+        return self::runSync($app, $sync);
+    }
+
+    /** Shared by the Super Admin and Company Admin "Sync users" buttons. */
+    public static function runSync(AppMapping $app, AppUserSync $sync)
+    {
+        try {
+            $stats = $sync->sync($app);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['success' => true, 'stats' => $stats, 'data' => $app->fresh()]);
     }
 
     public function update(Request $request, $id)
@@ -97,6 +149,10 @@ class MappingController extends Controller
             $fields['custom_qr_image'] = null;
         }
 
+        if ($error = $this->applyApiSettings($request, $app)) {
+            return $error;
+        }
+
         $app->fill($fields);
         if ($app->app_link && $app->status === 'Pending') {
             $app->status = 'Published';
@@ -114,7 +170,9 @@ class MappingController extends Controller
         }
 
         // Unused spare codes go with the app; help requests stay as history.
-        AppModelsReserveCode::where('mapping_id', $app->id)->where('status', 'Available')->delete();
+        ReserveCode::where('mapping_id', $app->id)->where('status', 'Available')->delete();
+        // The company users stay; only the app-to-user links go.
+        \Illuminate\Support\Facades\DB::table('app_user_links')->where('mapping_id', $app->id)->delete();
         $app->delete();
 
         return response()->json(['success' => true]);

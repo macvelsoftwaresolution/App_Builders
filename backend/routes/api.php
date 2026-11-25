@@ -37,9 +37,11 @@ Route::get('/superadmin/mappings/{id}', [MappingController::class, 'show']);
 Route::put('/superadmin/mappings/{id}', [MappingController::class, 'update']);
 Route::delete('/superadmin/mappings/{id}', [MappingController::class, 'destroy']);
 Route::post('/superadmin/mappings/{id}/generate-codes', [MappingController::class, 'generateCodes']);
+Route::post('/superadmin/mappings/{id}/sync-users', [MappingController::class, 'syncUsers']);
 
 // Super Admin platform-wide Users
 Route::get('/superadmin/users', [SuperAdminUserController::class, 'index']);
+Route::get('/superadmin/users/app-stats', [SuperAdminUserController::class, 'appStats']); // before {id}
 Route::post('/superadmin/users', [SuperAdminUserController::class, 'store']);
 Route::get('/superadmin/users/{id}', [SuperAdminUserController::class, 'show']);
 Route::put('/superadmin/users/{id}', [SuperAdminUserController::class, 'update']);
@@ -67,6 +69,7 @@ Route::get('/admin/dashboard', [TenantAdminController::class, 'dashboard']);
 Route::get('/admin/apps', [TenantAdminController::class, 'apps']);
 Route::put('/admin/apps/{id}', [TenantAdminController::class, 'updateApp']);
 Route::post('/admin/apps/{id}/generate-codes', [TenantAdminController::class, 'generateCodes']);
+Route::post('/admin/apps/{id}/sync-users', [TenantAdminController::class, 'syncAppUsers']);
 
 // Company Admin Users
 Route::get('/admin/users', [TenantAdminController::class, 'users']);

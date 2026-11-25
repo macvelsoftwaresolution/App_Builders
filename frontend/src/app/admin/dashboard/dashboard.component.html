@@ -51,7 +51,7 @@
             <span class="app-number">{{ app.num }}</span>
             <div class="app-title-box">
               <h3>{{ app.name }}</h3>
-              <p>{{ app.users_count || 1 }} active team users</p>
+              <p>{{ appStats()[app.id]?.users ?? 0 }} {{ appStats()[app.id]?.users === 1 ? 'user' : 'users' }}</p>
             </div>
           </div>
           <span class="badge" [ngClass]="app.status === 'Published' ? 'badge-green' : 'badge-yellow'">
@@ -74,6 +74,15 @@
             <button class="btn btn-secondary btn-sm" (click)="openScratchCodesModal(app)">
               ⚡ Scratch Codes
             </button>
+          </div>
+
+          <!-- Users of this app -->
+          <div class="app-users-line">
+            <span>
+              {{ appStats()[app.id]?.logins ?? 0 }} {{ appStats()[app.id]?.logins === 1 ? 'login' : 'logins' }}
+              <ng-container *ngIf="appStats()[app.id]?.last_login as last"> · last {{ last | date: 'd MMM, h:mm a' }}</ng-container>
+            </span>
+            <a class="app-users-link" routerLink="/admin/users" [queryParams]="{ app: app.id }">View users &rarr;</a>
           </div>
         </div>
       </div>

@@ -5,13 +5,25 @@
       <h1 class="page-title">User Management</h1>
       <p class="page-subtitle">{{ scope.scoped ? 'View and manage the users in your company.' : 'View and manage users across every registered company.' }}</p>
     </div>
-    <button class="btn btn-primary" (click)="openAddPage()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <line x1="12" y1="5" x2="12" y2="19"></line>
-        <line x1="5" y1="12" x2="19" y2="12"></line>
-      </svg>
-      Add user
-    </button>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <button *ngIf="connectedApps().length > 0" type="button" class="btn btn-secondary"
+              (click)="syncAppUsers()" [disabled]="isSyncing()"
+              title="Bring in the people who signed up in the connected apps">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+        {{ isSyncing() ? 'Syncing...' : 'Sync app users' }}
+      </button>
+      <button class="btn btn-primary" (click)="openAddPage()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Add user
+      </button>
+    </div>
   </div>
 
   <!-- Alerts -->
@@ -44,17 +56,34 @@
     </div>
   </div>
 
+  <!-- App tabs: see the users of one app -->
+  <div *ngIf="appStats().length > 0" class="app-tabs" role="tablist" aria-label="Filter users by app">
+    <button type="button" role="tab" class="app-tab" [class.app-tab-on]="appFilter() === null"
+            [attr.aria-selected]="appFilter() === null" (click)="selectApp(null)">
+      All apps
+    </button>
+    <button *ngFor="let a of appStats()" type="button" role="tab" class="app-tab" [class.app-tab-on]="appFilter() === a.id"
+            [attr.aria-selected]="appFilter() === a.id" (click)="selectApp(a.id)"
+            [title]="a.logins + ' logins' + (a.last_login ? ' · last ' + (a.last_login | date: 'd MMM, h:mm a') : '')">
+      {{ a.name }}<span *ngIf="!scope.scoped && companyFilter === 'all'" class="app-tab-company"> · {{ a.company_name }}</span>
+      <span class="app-tab-count">{{ a.users }}</span>
+    </button>
+  </div>
+
   <!-- Users table -->
   <div class="table-container">
     <div class="table-header-bar">
       <div>
-        <div class="table-title">All Users</div>
-        <div class="table-subtitle">{{ users().length }} {{ users().length === 1 ? 'user' : 'users' }} shown</div>
+        <div class="table-title">{{ selectedApp() ? selectedApp()!.name + ' users' : 'All Users' }}</div>
+        <div class="table-subtitle">
+          {{ users().length }} {{ users().length === 1 ? 'user' : 'users' }} shown
+          <ng-container *ngIf="selectedApp() as a"> · {{ a.logins }} {{ a.logins === 1 ? 'login' : 'logins' }} to this app</ng-container>
+        </div>
       </div>
       <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
         <input type="text" [(ngModel)]="searchQuery" (ngModelChange)="onSearchChange()" class="form-input"
                placeholder="Search name, email or ID..." style="width: 220px; font-size: 12px; padding: 6px 10px;">
-        <select *ngIf="!scope.scoped" [(ngModel)]="companyFilter" (ngModelChange)="loadUsers()" class="form-select" style="width: 180px; font-size: 12px; padding: 6px 10px;">
+        <select *ngIf="!scope.scoped" [(ngModel)]="companyFilter" (ngModelChange)="onCompanyChange()" class="form-select" style="width: 180px; font-size: 12px; padding: 6px 10px;">
           <option value="all">All companies</option>
           <option *ngFor="let c of companies()" [value]="c.key">{{ c.name }}</option>
         </select>
@@ -85,6 +114,13 @@
         <button class="btn btn-primary" (click)="goToAddCompany()">+ Add company</button>
       </ng-container>
       <ng-template #noUsers>
+        <ng-container *ngIf="selectedApp() as a; else noUsersAll">
+          <div class="empty-title">No users for {{ a.name }} yet</div>
+          <p class="empty-desc">Readers appear here after they sign in to {{ a.name }} with the scratch code from their book (at /app-login), or when you give a user access to this app.</p>
+          <button class="btn btn-secondary" (click)="selectApp(null)">Show all apps</button>
+        </ng-container>
+      </ng-template>
+      <ng-template #noUsersAll>
         <div class="empty-title">{{ summary().total === 0 ? 'No users yet' : 'No users match your filters' }}</div>
         <p class="empty-desc">
           {{ summary().total === 0 ? 'Click "Add user" to create the first user for a company.' : 'Try a different search, company or status.' }}
@@ -98,8 +134,8 @@
         <tr>
           <th>User</th>
           <th>{{ scope.scoped ? 'Role / Department' : 'Company / Role' }}</th>
-          <th>App access</th>
-          <th>Last app login</th>
+          <th>{{ selectedApp() ? 'Scratch code used' : 'App access' }}</th>
+          <th>{{ selectedApp() ? 'Logins to this app' : 'Last app login' }}</th>
           <th>Status</th>
           <th>Actions</th>
         </tr>
@@ -127,6 +163,21 @@
               {{ u.role }}<span *ngIf="u.role && u.department"> · </span>{{ u.department }}
             </div>
           </td>
+          <!-- One app selected: that app's code and logins -->
+          <ng-container *ngIf="selectedApp(); else allAppsCols">
+            <td>
+              <span *ngIf="u.app_code; else noCode" class="code-chip" style="cursor: default;">{{ u.app_code }}</span>
+              <ng-template #noCode><span style="color: var(--text-muted);" title="Added in the portal with access to this app">Given access</span></ng-template>
+            </td>
+            <td>
+              <ng-container *ngIf="u.app_login_count; else notInApp">
+                <div>{{ u.app_login_count }} {{ u.app_login_count === 1 ? 'login' : 'logins' }}</div>
+                <div class="table-user-id">Last: {{ u.app_last_login | date: 'd MMM y, h:mm a' }}</div>
+              </ng-container>
+              <ng-template #notInApp><span style="color: var(--text-muted);">Not yet</span></ng-template>
+            </td>
+          </ng-container>
+          <ng-template #allAppsCols>
           <td>{{ u.app_access || '—' }}</td>
           <td>
             <ng-container *ngIf="u.last_login_at; else neverLoggedIn">
@@ -135,6 +186,7 @@
             </ng-container>
             <ng-template #neverLoggedIn><span style="color: var(--text-muted);">Not yet</span></ng-template>
           </td>
+          </ng-template>
           <td><span class="badge" [ngClass]="statusBadge(u.status)">{{ u.status }}</span></td>
           <td>
             <div style="display: flex; gap: 8px;">

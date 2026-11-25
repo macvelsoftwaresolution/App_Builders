@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { ApiService, AppMapping, TenantUser } from '../../core/services/api.service';
+import { ApiService, AppMapping, AppUserStats, TenantUser } from '../../core/services/api.service';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -22,6 +22,8 @@ export class AdminDashboardComponent implements OnInit {
   });
 
   apps = signal<AppMapping[]>([]);
+  /** Real users/logins per app, keyed by app id (shown on each app card). */
+  appStats = signal<Record<number, AppUserStats>>({});
   users = signal<TenantUser[]>([]);
   isLoading = signal(true);
   userSearch = '';
@@ -52,6 +54,19 @@ export class AdminDashboardComponent implements OnInit {
 
   ngOnInit() {
     this.loadDashboardData();
+    this.loadAppStats();
+  }
+
+  loadAppStats() {
+    const company = this.api.activeTenantKey();
+    if (!company) return;
+    this.api.getAppUserStats(company).subscribe({
+      next: (res) => {
+        const byId: Record<number, AppUserStats> = {};
+        for (const s of res.data || []) byId[s.id] = s;
+        this.appStats.set(byId);
+      }
+    });
   }
 
   loadDashboardData() {

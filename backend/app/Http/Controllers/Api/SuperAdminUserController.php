@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Models\AppMapping;
 use App\Models\Company;
 use App\Models\TenantUser;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Platform-wide user directory for the Super Admin.
@@ -37,25 +39,124 @@ class SuperAdminUserController extends Controller
             }
         }
 
-        $users = $query->orderBy('created_at', 'desc')->get()->map(function ($u) {
+        // ?app=<mapping id>: only the users of that one app.
+        $app = null;
+        if ($appId = $request->query('app')) {
+            $app = AppMapping::find($appId);
+            if (!$app) {
+                return response()->json(['success' => true, 'data' => [], 'total' => 0, 'summary' => ['total' => 0, 'active' => 0, 'invited' => 0, 'companies' => 0]]);
+            }
+            $this->onlyUsersOfApp($query, $app);
+        }
+
+        $users = $query->orderBy('created_at', 'desc')->get();
+        $perApp = $app ? $this->perAppDetails($app, $users->pluck('id')->all()) : [];
+
+        $rows = $users->map(function ($u) use ($perApp) {
             $row = $u->toArray();
             $row['company_name'] = $u->company->name ?? $u->company_key;
             unset($row['company']);
+            if ($perApp !== []) {
+                $row += $perApp[$u->id] ?? ['app_code' => null, 'app_login_count' => 0, 'app_last_login' => null];
+            }
             return $row;
         });
 
         return response()->json([
             'success' => true,
-            'data' => $users,
-            'total' => $users->count(),
-            'summary' => $this->summary($request->query('company')),
+            'data' => $rows,
+            'total' => $rows->count(),
+            'summary' => $this->summary($request->query('company'), $app),
         ]);
     }
 
-    /** Cards at the top of the Users page; limited to one company when one is selected. */
-    private function summary(?string $companyKey): array
+    /**
+     * A user belongs to an app when they signed in to it, used one of its scratch codes,
+     * or were given access to it (its name is in their "app access" list).
+     */
+    private function onlyUsersOfApp($query, AppMapping $app): void
     {
-        $scoped = fn () => TenantUser::query()->when($companyKey && $companyKey !== 'all', fn ($q) => $q->where('company_key', $companyKey));
+        $query->where('company_key', $app->company_key)->where(function ($w) use ($app) {
+            $w->whereIn('id', DB::table('app_logins')->where('mapping_id', $app->id)->select('tenant_user_id'))
+              ->orWhereIn('id', DB::table('code_redemptions')->where('mapping_id', $app->id)->select('tenant_user_id'))
+              ->orWhereRaw("FIND_IN_SET(?, REPLACE(COALESCE(app_access, ''), ', ', ',')) > 0", [$app->name]);
+        });
+    }
+
+    /** Scratch code used, number of logins and last login for one app, keyed by user id. */
+    private function perAppDetails(AppMapping $app, array $userIds): array
+    {
+        $out = [];
+        foreach ($userIds as $id) {
+            $out[$id] = ['app_code' => null, 'app_login_count' => 0, 'app_last_login' => null];
+        }
+        if (!$userIds) {
+            return $out;
+        }
+
+        $logins = DB::table('app_logins')->where('mapping_id', $app->id)->whereIn('tenant_user_id', $userIds)
+            ->groupBy('tenant_user_id')
+            ->select('tenant_user_id', DB::raw('count(*) as n'), DB::raw('max(created_at) as last_at'))
+            ->get();
+        foreach ($logins as $l) {
+            $out[$l->tenant_user_id]['app_login_count'] = (int) $l->n;
+            $out[$l->tenant_user_id]['app_last_login'] = $l->last_at;
+        }
+
+        $codes = DB::table('code_redemptions')->where('mapping_id', $app->id)->whereIn('tenant_user_id', $userIds)
+            ->pluck('code', 'tenant_user_id');
+        foreach ($codes as $userId => $code) {
+            $out[$userId]['app_code'] = $code;
+        }
+
+        return $out;
+    }
+
+    /** Per-app user and login counts, for the Dashboard app cards and the App filter. */
+    public function appStats(Request $request)
+    {
+        $companyKey = $request->query('company');
+        $apps = AppMapping::query()
+            ->when($companyKey && $companyKey !== 'all', fn ($q) => $q->where('company_key', $companyKey))
+            ->orderBy('company_key')->orderBy('id')
+            ->get(['id', 'name', 'company_key', 'api_url', 'api_key']);
+
+        $companyNames = Company::whereIn('key', $apps->pluck('company_key')->unique())->pluck('name', 'key');
+        $logins = DB::table('app_logins')->whereIn('mapping_id', $apps->pluck('id'))
+            ->groupBy('mapping_id')
+            ->select('mapping_id', DB::raw('count(*) as n'), DB::raw('max(created_at) as last_at'))
+            ->get()->keyBy('mapping_id');
+
+        $data = $apps->map(function ($app) use ($companyNames, $logins) {
+            $users = TenantUser::query();
+            $this->onlyUsersOfApp($users, $app);
+            return [
+                'id' => $app->id,
+                'name' => $app->name,
+                'company_key' => $app->company_key,
+                'company_name' => $companyNames[$app->company_key] ?? $app->company_key,
+                'users' => $users->count(),
+                'logins' => (int) ($logins[$app->id]->n ?? 0),
+                'last_login' => $logins[$app->id]->last_at ?? null,
+                // Has an API URL + integration key, so its own users can be synced in (AppUserSync).
+                'connected' => (bool) $app->api_url && $app->has_api_key,
+                'last_synced_at' => $app->last_synced_at,
+            ];
+        });
+
+        return response()->json(['success' => true, 'data' => $data]);
+    }
+
+    /** Cards at the top of the Users page; limited to one company (and one app) when selected. */
+    private function summary(?string $companyKey, ?AppMapping $app = null): array
+    {
+        $scoped = function () use ($companyKey, $app) {
+            $q = TenantUser::query()->when($companyKey && $companyKey !== 'all', fn ($q) => $q->where('company_key', $companyKey));
+            if ($app) {
+                $this->onlyUsersOfApp($q, $app);
+            }
+            return $q;
+        };
 
         return [
             'total' => $scoped()->count(),

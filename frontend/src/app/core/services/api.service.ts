@@ -46,6 +46,19 @@ export interface AppMapping {
   qr_destination?: string;
   language?: string;
   custom_qr_image?: string;
+  /** Where App Builders reads this app's own users from (see AppUserSync on the backend). */
+  api_url?: string | null;
+  /** The integration key itself never comes back from the server. */
+  has_api_key?: boolean;
+  last_synced_at?: string | null;
+  last_sync_error?: string | null;
+}
+
+export interface AppUserSyncResult {
+  success: boolean;
+  error?: string;
+  stats?: { total: number; created: number; linked: number; updated: number; skipped: number };
+  data?: AppMapping;
 }
 
 export interface TenantUser {
@@ -69,6 +82,24 @@ export interface PlatformUser extends TenantUser {
   last_app?: string | null;
   login_count?: number;
   created_at?: string;
+  /** Only when the list is filtered to one app (?app=): their code, logins and last login in THAT app. */
+  app_code?: string | null;
+  app_login_count?: number;
+  app_last_login?: string | null;
+}
+
+/** Users and logins per app (Dashboard app cards, Users page App filter). */
+export interface AppUserStats {
+  id: number;
+  name: string;
+  company_key: string;
+  company_name: string;
+  users: number;
+  logins: number;
+  last_login: string | null;
+  /** The app's own users can be synced in (API URL + integration key are set). */
+  connected?: boolean;
+  last_synced_at?: string | null;
 }
 
 export interface AppLoginResponse {
@@ -282,14 +313,25 @@ export class ApiService {
     return this.http.post<any>(`${this.baseUrl}/superadmin/mappings/${id}/generate-codes`, { count, prefix }, { headers: this.getHeaders() });
   }
 
+  /** Super Admin: pull one app's users into its company now. */
+  public syncMappingUsers(id: number): Observable<AppUserSyncResult> {
+    return this.http.post<AppUserSyncResult>(`${this.baseUrl}/superadmin/mappings/${id}/sync-users`, {}, { headers: this.getHeaders() });
+  }
+
   // Users (Super Admin, across all companies)
-  public getPlatformUsers(filters: { search?: string; status?: string; company?: string } = {}): Observable<PlatformUsersResponse> {
+  public getPlatformUsers(filters: { search?: string; status?: string; company?: string; app?: number | null } = {}): Observable<PlatformUsersResponse> {
     const params: string[] = [];
     if (filters.search) params.push(`search=${encodeURIComponent(filters.search)}`);
     if (filters.status) params.push(`status=${encodeURIComponent(filters.status)}`);
     if (filters.company) params.push(`company=${encodeURIComponent(filters.company)}`);
+    if (filters.app) params.push(`app=${filters.app}`);
     const url = `${this.baseUrl}/superadmin/users${params.length ? '?' + params.join('&') : ''}`;
     return this.http.get<PlatformUsersResponse>(url);
+  }
+
+  public getAppUserStats(company?: string): Observable<{ success: boolean; data: AppUserStats[] }> {
+    const q = company && company !== 'all' ? `?company=${encodeURIComponent(company)}` : '';
+    return this.http.get<{ success: boolean; data: AppUserStats[] }>(`${this.baseUrl}/superadmin/users/app-stats${q}`);
   }
 
   /** Public: a reader signs in to an app with their book's scratch code. */
@@ -399,6 +441,11 @@ export class ApiService {
 
   public generateAdminCodes(id: number, count: number, prefix?: string): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}/admin/apps/${id}/generate-codes`, { count, prefix }, { headers: this.getHeaders() });
+  }
+
+  /** Company Admin: pull one app's users into the company now. */
+  public syncAdminAppUsers(id: number): Observable<AppUserSyncResult> {
+    return this.http.post<AppUserSyncResult>(`${this.baseUrl}/admin/apps/${id}/sync-users`, {}, { headers: this.getHeaders() });
   }
 
   // Admin Users (Company Admin)

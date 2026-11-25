@@ -71,6 +71,36 @@
           </div>
         </div>
 
+        <!-- Connect the app's own users to this company -->
+        <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-top: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <div style="font-size: 14px; font-weight: 700; color: var(--text-primary);">App users connection</div>
+              <div style="font-size: 11px; color: var(--text-muted);">People who sign up in this app show on the company's Users page (synced every 10 minutes).</div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="syncUsers()" *ngIf="isEditMode()"
+                    [disabled]="isSyncing() || !editModel.api_url || !(hasApiKey() || editModel.api_key)">
+              {{ isSyncing() ? 'Syncing...' : 'Sync users now' }}
+            </button>
+          </div>
+          <div class="form-grid">
+            <div class="form-group col-full">
+              <label class="form-label">App API URL</label>
+              <input type="url" [(ngModel)]="editModel.api_url" name="api_url" class="form-input" placeholder="https://eluthukkal-api.example.com/api/v1">
+            </div>
+            <div class="form-group col-full">
+              <label class="form-label">Integration key</label>
+              <input type="password" [(ngModel)]="editModel.api_key" name="api_key" class="form-input" autocomplete="new-password"
+                     [placeholder]="hasApiKey() ? 'Saved. Type a new key to replace it' : 'Same value as INTEGRATION_API_KEY in the app backend .env'">
+            </div>
+          </div>
+          <div style="font-size: 12px; margin-top: 8px;" *ngIf="isEditMode()">
+            <span *ngIf="lastSyncedAt()" style="color: var(--text-muted);">Last synced {{ lastSyncedAt() | date:'medium' }} · {{ usersCount() }} app users</span>
+            <span *ngIf="!lastSyncedAt() && !lastSyncError()" style="color: var(--text-muted);">Not synced yet</span>
+            <div *ngIf="lastSyncError()" style="color: #dc2626; margin-top: 4px;">Last sync failed: {{ lastSyncError() }}</div>
+          </div>
+        </div>
+
         <!-- Dynamic Batch Scratch Code Generation Box -->
         <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-top: 24px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">

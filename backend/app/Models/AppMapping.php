@@ -24,14 +24,30 @@ class AppMapping extends Model
         'qr_enabled',
         'qr_destination',
         'language',
-        'custom_qr_image'
+        'custom_qr_image',
+        'api_url',
+        'api_key',
+        'last_synced_at',
+        'last_sync_error'
     ];
+
+    /** The app's integration key never leaves the server; the UI only sees whether one is set. */
+    protected $hidden = ['api_key'];
+
+    protected $appends = ['has_api_key'];
 
     protected $casts = [
         'content_editable' => 'boolean',
         'qr_enabled' => 'boolean',
-        'scratch_codes' => 'array'
+        'scratch_codes' => 'array',
+        'api_key' => 'encrypted',
+        'last_synced_at' => 'datetime'
     ];
+
+    public function getHasApiKeyAttribute(): bool
+    {
+        return !empty($this->attributes['api_key'] ?? null);
+    }
 
     public function company()
     {

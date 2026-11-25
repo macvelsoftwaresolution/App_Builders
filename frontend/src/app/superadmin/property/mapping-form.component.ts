@@ -25,6 +25,13 @@ export class SuperAdminMappingFormComponent implements OnInit {
   generatedCodes = signal<string[]>([]);
   isGeneratingCodes = signal(false);
 
+  // App users connection (sync state comes from the server)
+  hasApiKey = signal(false);
+  lastSyncedAt = signal<string | null>(null);
+  lastSyncError = signal<string | null>(null);
+  usersCount = signal(0);
+  isSyncing = signal(false);
+
   // Form Model
   editModel = {
     id: 0,
@@ -36,7 +43,9 @@ export class SuperAdminMappingFormComponent implements OnInit {
     qr_enabled: true,
     qr_destination: 'Application link',
     company_key: '',
-    custom_qr_image: ''
+    custom_qr_image: '',
+    api_url: '',
+    api_key: '' // only sent when typed; an empty value keeps the saved key
   };
 
   constructor(
@@ -72,7 +81,9 @@ export class SuperAdminMappingFormComponent implements OnInit {
           qr_enabled: true,
           qr_destination: 'Application link',
           company_key: presetTenant,
-          custom_qr_image: ''
+          custom_qr_image: '',
+          api_url: '',
+          api_key: ''
         };
       }
     });
@@ -95,8 +106,11 @@ export class SuperAdminMappingFormComponent implements OnInit {
             qr_enabled: d.qr_enabled !== false,
             qr_destination: d.qr_destination || 'Application link',
             company_key: d.company_key || '',
-            custom_qr_image: d.custom_qr_image || ''
+            custom_qr_image: d.custom_qr_image || '',
+            api_url: d.api_url || '',
+            api_key: ''
           };
+          this.setSyncState(d);
           if (res.codes && res.codes.length > 0) {
             this.generatedCodes.set(res.codes);
           } else if (d.scratch_code) {
@@ -143,6 +157,49 @@ export class SuperAdminMappingFormComponent implements OnInit {
         }
       });
     }
+  }
+
+  private setSyncState(d: AppMapping) {
+    this.hasApiKey.set(!!d.has_api_key);
+    this.lastSyncedAt.set(d.last_synced_at || null);
+    this.lastSyncError.set(d.last_sync_error || null);
+    this.usersCount.set(d.users_count || 0);
+  }
+
+  /** Saves the connection first (so a newly typed URL/key is used), then pulls the app's users. */
+  syncUsers() {
+    const id = this.mappingId();
+    if (!id) return;
+    this.isSyncing.set(true);
+    this.errorMsg.set('');
+    this.successMsg.set('');
+
+    const { api_url, api_key } = this.editModel;
+    this.api.updateMapping(id, { api_url, api_key }).subscribe({
+      next: (saved) => {
+        this.editModel.api_key = '';
+        if (saved.data) this.setSyncState(saved.data);
+        this.api.syncMappingUsers(id).subscribe({
+          next: (res) => {
+            this.isSyncing.set(false);
+            if (res.data) this.setSyncState(res.data);
+            const s = res.stats;
+            this.successMsg.set(s
+              ? `Synced ${s.total} app users: ${s.created} new, ${s.linked} matched existing users.`
+              : 'Users synced.');
+          },
+          error: (err) => {
+            this.isSyncing.set(false);
+            this.lastSyncError.set(err.error?.error || 'Sync failed.');
+            this.errorMsg.set(err.error?.error || 'Failed to sync app users.');
+          }
+        });
+      },
+      error: (err) => {
+        this.isSyncing.set(false);
+        this.errorMsg.set(err.error?.error || 'Failed to save the app connection.');
+      }
+    });
   }
 
   generateScratchCodes() {

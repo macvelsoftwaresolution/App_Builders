@@ -112,6 +112,17 @@ class TenantAdminController extends Controller
         return response()->json(['success' => true, 'data' => $app]);
     }
 
+    /** "Sync users" on the company admin: pull this app's users into the company now. */
+    public function syncAppUsers(Request $request, $id, \App\Services\AppUserSync $sync)
+    {
+        $app = $this->companyApp($request, $id);
+        if (!$app) {
+            return response()->json(['success' => false, 'error' => 'App not found'], 404);
+        }
+
+        return MappingController::runSync($app, $sync);
+    }
+
     public function generateCodes(Request $request, $id)
     {
         $app = $this->companyApp($request, $id);
